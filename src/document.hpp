@@ -6,11 +6,13 @@
 #include "autolink.hpp"
 
 
+namespace hoedown {
+
 /*************
  * CONSTANTS *
  *************/
 
-typedef enum hoedown_extensions {
+typedef enum extensions {
 	/* block-level extensions */
 	HOEDOWN_EXT_TABLES = (1 << 0),
 	HOEDOWN_EXT_FENCED_CODE = (1 << 1),
@@ -32,7 +34,7 @@ typedef enum hoedown_extensions {
 
 	/* negative flags */
 	HOEDOWN_EXT_DISABLE_INDENTED_CODE = (1 << 14)
-} hoedown_extensions;
+} extensions;
 
 #define HOEDOWN_EXT_BLOCK (\
 	HOEDOWN_EXT_TABLES |\
@@ -56,108 +58,108 @@ typedef enum hoedown_extensions {
 #define HOEDOWN_EXT_NEGATIVE (\
 	HOEDOWN_EXT_DISABLE_INDENTED_CODE )
 
-typedef enum hoedown_list_flags {
+typedef enum list_flags {
 	HOEDOWN_LIST_ORDERED = (1 << 0),
 	HOEDOWN_LI_BLOCK = (1 << 1)	/* <li> containing block data */
-} hoedown_list_flags;
+} list_flags;
 
-typedef enum hoedown_table_flags {
+typedef enum table_flags {
 	HOEDOWN_TABLE_ALIGN_LEFT = 1,
 	HOEDOWN_TABLE_ALIGN_RIGHT = 2,
 	HOEDOWN_TABLE_ALIGN_CENTER = 3,
 	HOEDOWN_TABLE_ALIGNMASK = 3,
 	HOEDOWN_TABLE_HEADER = 4
-} hoedown_table_flags;
+} table_flags;
 
-typedef enum hoedown_autolink_type {
+typedef enum autolink_type {
 	HOEDOWN_AUTOLINK_NONE,		/* used internally when it is not an autolink*/
 	HOEDOWN_AUTOLINK_NORMAL,	/* normal http/http/ftp/mailto/etc link */
 	HOEDOWN_AUTOLINK_EMAIL		/* e-mail link without explit mailto: */
-} hoedown_autolink_type;
+} autolink_type;
 
 
 /*********
  * TYPES *
  *********/
 
-struct hoedown_document;
-typedef struct hoedown_document hoedown_document;
+struct document;
+typedef struct document document;
 
-struct hoedown_renderer_data {
+struct renderer_data {
 	void *opaque;
 };
-typedef struct hoedown_renderer_data hoedown_renderer_data;
+typedef struct renderer_data renderer_data;
 
-/* hoedown_renderer - functions for rendering parsed data */
-struct hoedown_renderer {
+/* renderer - functions for rendering parsed data */
+struct renderer {
 	/* state object */
 	void *opaque;
 
 	/* block level callbacks - NULL skips the block */
-	void (*blockcode)(hoedown_buffer *ob, std::span<const std::uint8_t> text, std::span<const std::uint8_t> lang, const hoedown_renderer_data *data);
-	void (*blockquote)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*header)(hoedown_buffer *ob, std::span<const std::uint8_t> content, int level, const hoedown_renderer_data *data);
-	void (*hrule)(hoedown_buffer *ob, const hoedown_renderer_data *data);
-	void (*list)(hoedown_buffer *ob, std::span<const std::uint8_t> content, hoedown_list_flags flags, const hoedown_renderer_data *data);
-	void (*listitem)(hoedown_buffer *ob, std::span<const std::uint8_t> content, hoedown_list_flags flags, const hoedown_renderer_data *data);
-	void (*paragraph)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*table)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*table_header)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*table_body)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*table_row)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*table_cell)(hoedown_buffer *ob, std::span<const std::uint8_t> content, hoedown_table_flags flags, const hoedown_renderer_data *data);
-	void (*footnotes)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	void (*footnote_def)(hoedown_buffer *ob, std::span<const std::uint8_t> content, unsigned int num, const hoedown_renderer_data *data);
-	void (*blockhtml)(hoedown_buffer *ob, std::span<const std::uint8_t> text, const hoedown_renderer_data *data);
+	void (*blockcode)(buffer *ob, std::span<const std::uint8_t> text, std::span<const std::uint8_t> lang, const renderer_data *data);
+	void (*blockquote)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*header)(buffer *ob, std::span<const std::uint8_t> content, int level, const renderer_data *data);
+	void (*hrule)(buffer *ob, const renderer_data *data);
+	void (*list)(buffer *ob, std::span<const std::uint8_t> content, list_flags flags, const renderer_data *data);
+	void (*listitem)(buffer *ob, std::span<const std::uint8_t> content, list_flags flags, const renderer_data *data);
+	void (*paragraph)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*table)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*table_header)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*table_body)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*table_row)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*table_cell)(buffer *ob, std::span<const std::uint8_t> content, table_flags flags, const renderer_data *data);
+	void (*footnotes)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	void (*footnote_def)(buffer *ob, std::span<const std::uint8_t> content, unsigned int num, const renderer_data *data);
+	void (*blockhtml)(buffer *ob, std::span<const std::uint8_t> text, const renderer_data *data);
 
 	/* span level callbacks - NULL or returning false prints the span verbatim */
-	bool (*autolink)(hoedown_buffer *ob, std::span<const std::uint8_t> link, hoedown_autolink_type type, const hoedown_renderer_data *data);
-	bool (*codespan)(hoedown_buffer *ob, std::span<const std::uint8_t> text, const hoedown_renderer_data *data);
-	bool (*double_emphasis)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*emphasis)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*underline)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*highlight)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*quote)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*image)(hoedown_buffer *ob, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, std::span<const std::uint8_t> alt, const hoedown_renderer_data *data);
-	bool (*linebreak)(hoedown_buffer *ob, const hoedown_renderer_data *data);
-	bool (*link)(hoedown_buffer *ob, std::span<const std::uint8_t> content, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, const hoedown_renderer_data *data);
-	bool (*triple_emphasis)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*strikethrough)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*superscript)(hoedown_buffer *ob, std::span<const std::uint8_t> content, const hoedown_renderer_data *data);
-	bool (*footnote_ref)(hoedown_buffer *ob, unsigned int num, const hoedown_renderer_data *data);
-	bool (*math)(hoedown_buffer *ob, std::span<const std::uint8_t> text, bool displaymode, const hoedown_renderer_data *data);
-	bool (*raw_html)(hoedown_buffer *ob, std::span<const std::uint8_t> text, const hoedown_renderer_data *data);
+	bool (*autolink)(buffer *ob, std::span<const std::uint8_t> link, autolink_type type, const renderer_data *data);
+	bool (*codespan)(buffer *ob, std::span<const std::uint8_t> text, const renderer_data *data);
+	bool (*double_emphasis)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*emphasis)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*underline)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*highlight)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*quote)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*image)(buffer *ob, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, std::span<const std::uint8_t> alt, const renderer_data *data);
+	bool (*linebreak)(buffer *ob, const renderer_data *data);
+	bool (*link)(buffer *ob, std::span<const std::uint8_t> content, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, const renderer_data *data);
+	bool (*triple_emphasis)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*strikethrough)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*superscript)(buffer *ob, std::span<const std::uint8_t> content, const renderer_data *data);
+	bool (*footnote_ref)(buffer *ob, unsigned int num, const renderer_data *data);
+	bool (*math)(buffer *ob, std::span<const std::uint8_t> text, bool displaymode, const renderer_data *data);
+	bool (*raw_html)(buffer *ob, std::span<const std::uint8_t> text, const renderer_data *data);
 
 	/* low level callbacks - NULL copies input directly into the output */
-	void (*entity)(hoedown_buffer *ob, std::span<const std::uint8_t> text, const hoedown_renderer_data *data);
-	void (*normal_text)(hoedown_buffer *ob, std::span<const std::uint8_t> text, const hoedown_renderer_data *data);
+	void (*entity)(buffer *ob, std::span<const std::uint8_t> text, const renderer_data *data);
+	void (*normal_text)(buffer *ob, std::span<const std::uint8_t> text, const renderer_data *data);
 
 	/* miscellaneous callbacks */
-	void (*doc_header)(hoedown_buffer *ob, bool inline_render, const hoedown_renderer_data *data);
-	void (*doc_footer)(hoedown_buffer *ob, bool inline_render, const hoedown_renderer_data *data);
+	void (*doc_header)(buffer *ob, bool inline_render, const renderer_data *data);
+	void (*doc_footer)(buffer *ob, bool inline_render, const renderer_data *data);
 };
-typedef struct hoedown_renderer hoedown_renderer;
+typedef struct renderer renderer;
 
 
 /*************
  * FUNCTIONS *
  *************/
 
-/* hoedown_document_new: allocate a new document processor instance */
-hoedown_document *hoedown_document_new(
-	const hoedown_renderer *renderer,
-	hoedown_extensions extensions,
+/* document_new: allocate a new document processor instance */
+document *document_new(
+	const renderer *renderer,
+	extensions extensions,
 	size_t max_nesting
 ) __attribute__ ((malloc));
 
-/* hoedown_document_render: render regular Markdown using the document processor */
-void hoedown_document_render(hoedown_document *doc, hoedown_buffer *ob, const uint8_t *data, size_t size);
+/* document_render: render regular Markdown using the document processor */
+void document_render(document *doc, buffer *ob, const uint8_t *data, size_t size);
 
-/* hoedown_document_render_inline: render inline Markdown using the document processor */
-void hoedown_document_render_inline(hoedown_document *doc, hoedown_buffer *ob, const uint8_t *data, size_t size);
+/* document_render_inline: render inline Markdown using the document processor */
+void document_render_inline(document *doc, buffer *ob, const uint8_t *data, size_t size);
 
-/* hoedown_document_free: deallocate a document processor instance */
-void hoedown_document_free(hoedown_document *doc);
+/* document_free: deallocate a document processor instance */
+void document_free(document *doc);
 
 
 // int and unsigned overloads are both required. An int parameter is not
@@ -191,7 +193,9 @@ void hoedown_document_free(hoedown_document *doc);
 		return a; \
 	}
 
-HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_extensions)
-HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_list_flags)
-HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_table_flags)
+HOEDOWN_DEFINE_FLAG_OPERATORS(extensions)
+HOEDOWN_DEFINE_FLAG_OPERATORS(list_flags)
+HOEDOWN_DEFINE_FLAG_OPERATORS(table_flags)
 #undef HOEDOWN_DEFINE_FLAG_OPERATORS
+
+} // namespace hoedown

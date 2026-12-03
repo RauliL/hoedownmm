@@ -11,8 +11,10 @@
 #define strncasecmp	_strnicmp
 #endif
 
+namespace hoedown {
+
 bool
-hoedown_autolink_is_safe(const uint8_t *data, size_t size)
+autolink_is_safe(const uint8_t *data, size_t size)
 {
 	static const size_t valid_uris_count = 6;
 	static const char *valid_uris[] = {
@@ -144,13 +146,13 @@ check_domain(uint8_t *data, size_t size, bool allow_short)
 }
 
 size_t
-hoedown_autolink__www(
+autolink__www(
 	size_t *rewind_p,
-	hoedown_buffer *link,
+	buffer *link,
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	hoedown_autolink_flags /*flags*/)
+	autolink_flags /*flags*/)
 {
 	size_t link_end;
 
@@ -173,20 +175,20 @@ hoedown_autolink__www(
 	if (link_end == 0)
 		return 0;
 
-	hoedown_buffer_put(link, data, link_end);
+	buffer_put(link, data, link_end);
 	*rewind_p = 0;
 
 	return (int)link_end;
 }
 
 size_t
-hoedown_autolink__email(
+autolink__email(
 	size_t *rewind_p,
-	hoedown_buffer *link,
+	buffer *link,
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	hoedown_autolink_flags /*flags*/)
+	autolink_flags /*flags*/)
 {
 	size_t link_end, rewind;
 	int nb = 0, np = 0;
@@ -229,20 +231,20 @@ hoedown_autolink__email(
 	if (link_end == 0)
 		return 0;
 
-	hoedown_buffer_put(link, data - rewind, link_end + rewind);
+	buffer_put(link, data - rewind, link_end + rewind);
 	*rewind_p = rewind;
 
 	return link_end;
 }
 
 size_t
-hoedown_autolink__url(
+autolink__url(
 	size_t *rewind_p,
-	hoedown_buffer *link,
+	buffer *link,
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	hoedown_autolink_flags flags)
+	autolink_flags flags)
 {
 	size_t link_end, rewind = 0, domain_len;
 
@@ -252,7 +254,7 @@ hoedown_autolink__url(
 	while (rewind < max_rewind && isalpha(data[-1 - rewind]))
 		rewind++;
 
-	if (!hoedown_autolink_is_safe(data - rewind, size + rewind))
+	if (!autolink_is_safe(data - rewind, size + rewind))
 		return 0;
 
 	link_end = strlen("://");
@@ -274,8 +276,10 @@ hoedown_autolink__url(
 	if (link_end == 0)
 		return 0;
 
-	hoedown_buffer_put(link, data - rewind, link_end + rewind);
+	buffer_put(link, data - rewind, link_end + rewind);
 	*rewind_p = rewind;
 
 	return link_end;
 }
+
+} // namespace hoedown

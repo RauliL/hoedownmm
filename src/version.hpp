@@ -13,9 +13,13 @@
 #define HOEDOWN_VERSION_REVISION 7
 
 
+namespace hoedown {
+
 /*************
  * FUNCTIONS *
  *************/
 
-/* hoedown_version: retrieve Hoedown's version numbers */
-void hoedown_version(int *major, int *minor, int *revision);
+/* version: retrieve Hoedown's version numbers */
+void version(int *major, int *minor, int *revision);
+
+} // namespace hoedown

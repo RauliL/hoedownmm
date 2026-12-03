@@ -3,6 +3,8 @@
 #include "common.hpp"
 /*#include <ctime>*/
 
+using namespace hoedown;
+
 
 /* FEATURES INFO / DEFAULTS */
 
@@ -157,7 +159,7 @@ main(int argc, char **argv)
 	struct option_data data;
 	/*struct timespec start, end;*/
 	FILE *file = stdin;
-	hoedown_buffer *ib, *ob;
+	buffer *ib, *ob;
 
 	/* Parse options */
 	data.basename = argv[0];
@@ -181,7 +183,7 @@ main(int argc, char **argv)
 	}
 
 	/* Read everything */
-	ib = hoedown_buffer_new(data.iunit);
+	ib = buffer_new(data.iunit);
 
 	while (!feof(file)) {
 		if (ferror(file)) {
@@ -197,10 +199,10 @@ main(int argc, char **argv)
 	if (file != stdin) fclose(file);
 
 	/* Perform SmartyPants processing */
-	ob = hoedown_buffer_new(data.ounit);
+	ob = buffer_new(data.ounit);
 
 	/*clock_gettime(CLOCK_MONOTONIC, &start);*/
-	hoedown_html_smartypants(ob, ib->data(), ib->size());
+	html_smartypants(ob, ib->data(), ib->size());
 	/*clock_gettime(CLOCK_MONOTONIC, &end);*/
 
 	/* Write the result to stdout */
@@ -218,8 +220,8 @@ main(int argc, char **argv)
 	}
 
 	/* Cleanup */
-	hoedown_buffer_free(ib);
-	hoedown_buffer_free(ob);
+	buffer_free(ib);
+	buffer_free(ob);
 
 	if (ferror(stdout)) {
 		fprintf(stderr, "I/O errors found while writing output.\n");

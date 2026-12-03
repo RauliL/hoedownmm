@@ -4,6 +4,8 @@
 #include "common.hpp"
 #include <ctime>
 
+using namespace hoedown;
+
 
 /* FEATURES INFO / DEFAULTS */
 
@@ -147,10 +149,10 @@ struct option_data {
 	/* renderer */
 	enum renderer_type renderer;
 	int toc_level;
-	hoedown_html_flags html_flags;
+	html_flags render_flags;
 
 	/* parsing */
-	hoedown_extensions extensions;
+	extensions extension_flags;
 	size_t max_nesting;
 };
 
@@ -215,7 +217,7 @@ parse_category_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(categories_info); i++) {
 		struct extension_category_info *category = &categories_info[i];
 		if (strcmp(name, category->option_name)==0) {
-			data->extensions |= category->flags;
+			data->extension_flags |= category->flags;
 			return 1;
 		}
 	}
@@ -231,7 +233,7 @@ parse_flag_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(extensions_info); i++) {
 		struct extension_info *extension = &extensions_info[i];
 		if (strcmp(opt, extension->option_name)==0) {
-			data->extensions |= extension->flag;
+			data->extension_flags |= extension->flag;
 			return 1;
 		}
 	}
@@ -239,7 +241,7 @@ parse_flag_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(html_flags_info); i++) {
 		struct html_flag_info *html_flag = &html_flags_info[i];
 		if (strcmp(opt, html_flag->option_name)==0) {
-			data->html_flags |= html_flag->flag;
+			data->render_flags |= html_flag->flag;
 			return 1;
 		}
 	}
@@ -257,7 +259,7 @@ parse_negative_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(categories_info); i++) {
 		struct extension_category_info *category = &categories_info[i];
 		if (strcmp(name, category->option_name)==0) {
-			data->extensions &= ~(category->flags);
+			data->extension_flags &= ~(category->flags);
 			return 1;
 		}
 	}
@@ -265,7 +267,7 @@ parse_negative_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(extensions_info); i++) {
 		struct extension_info *extension = &extensions_info[i];
 		if (strcmp(name, extension->option_name)==0) {
-			data->extensions &= ~(extension->flag);
+			data->extension_flags &= ~(extension->flag);
 			return 1;
 		}
 	}
@@ -273,7 +275,7 @@ parse_negative_option(char *opt, struct option_data *data)
 	for (i = 0; i < count_of(html_flags_info); i++) {
 		struct html_flag_info *html_flag = &html_flags_info[i];
 		if (strcmp(name, html_flag->option_name)==0) {
-			data->html_flags &= ~(html_flag->flag);
+			data->render_flags &= ~(html_flag->flag);
 			return 1;
 		}
 	}
@@ -364,10 +366,10 @@ main(int argc, char **argv)
 	struct option_data data;
 	clock_t t1, t2;
 	FILE *file = stdin;
-	hoedown_buffer *ib, *ob;
-	hoedown_renderer *renderer = NULL;
-	void (*renderer_free)(hoedown_renderer *) = NULL;
-	hoedown_document *document;
+	buffer *ib, *ob;
+	void (*renderer_free)(renderer *) = NULL;
+	renderer *renderer = NULL;
+	document *document;
 
 	/* Parse options */
 	data.basename = argv[0];
@@ -378,8 +380,8 @@ main(int argc, char **argv)
 	data.filename = NULL;
 	data.renderer = RENDERER_HTML;
 	data.toc_level = 0;
-	data.html_flags = static_cast<hoedown_html_flags>(0);
-	data.extensions = static_cast<hoedown_extensions>(0);
+	data.render_flags = static_cast<html_flags>(0);
+	data.extension_flags = static_cast<extensions>(0);
 	data.max_nesting = DEF_MAX_NESTING;
 
 	argc = parse_options(argc, argv, parse_short_option, parse_long_option, parse_argument, &data);
@@ -396,9 +398,9 @@ main(int argc, char **argv)
 	}
 
 	/* Read everything */
-	ib = hoedown_buffer_new(data.iunit);
+	ib = buffer_new(data.iunit);
 
-	if (hoedown_buffer_putf(ib, file)) {
+	if (buffer_putf(ib, file)) {
 		fprintf(stderr, "I/O errors found while reading input.\n");
 		return 5;
 	}
@@ -408,31 +410,31 @@ main(int argc, char **argv)
 	/* Create the renderer */
 	switch (data.renderer) {
 		case RENDERER_HTML:
-			renderer = hoedown_html_renderer_new(data.html_flags, data.toc_level);
-			renderer_free = hoedown_html_renderer_free;
+			renderer = html_renderer_new(data.render_flags, data.toc_level);
+			renderer_free = html_renderer_free;
 			break;
 		case RENDERER_HTML_TOC:
-			renderer = hoedown_html_toc_renderer_new(data.toc_level);
-			renderer_free = hoedown_html_renderer_free;
+			renderer = html_toc_renderer_new(data.toc_level);
+			renderer_free = html_renderer_free;
 			break;
 	};
 
 	/* Perform Markdown rendering */
-	ob = hoedown_buffer_new(data.ounit);
-	document = hoedown_document_new(renderer, data.extensions, data.max_nesting);
+	ob = buffer_new(data.ounit);
+	document = document_new(renderer, data.extension_flags, data.max_nesting);
 
 	t1 = clock();
-	hoedown_document_render(document, ob, ib->data(), ib->size());
+	document_render(document, ob, ib->data(), ib->size());
 	t2 = clock();
 
 	/* Cleanup */
-	hoedown_buffer_free(ib);
-	hoedown_document_free(document);
+	buffer_free(ib);
+	document_free(document);
 	renderer_free(renderer);
 
 	/* Write the result to stdout */
 	(void)fwrite(ob->data(), 1, ob->size(), stdout);
-	hoedown_buffer_free(ob);
+	buffer_free(ob);
 
 	if (ferror(stdout)) {
 		fprintf(stderr, "I/O errors found while writing output.\n");

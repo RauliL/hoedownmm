@@ -5,12 +5,16 @@
 #include "buffer.hpp"
 
 
+namespace hoedown {
+
 /*************
  * FUNCTIONS *
  *************/
 
-/* hoedown_escape_href: escape (part of) a URL inside HTML */
-void hoedown_escape_href(hoedown_buffer *ob, const uint8_t *data, size_t size);
+/* escape_href: escape (part of) a URL inside HTML */
+void escape_href(buffer *ob, const uint8_t *data, size_t size);
 
-/* hoedown_escape_html: escape HTML */
-void hoedown_escape_html(hoedown_buffer *ob, const uint8_t *data, size_t size, bool secure);
+/* escape_html: escape HTML */
+void escape_html(buffer *ob, const uint8_t *data, size_t size, bool secure);
+
+} // namespace hoedown

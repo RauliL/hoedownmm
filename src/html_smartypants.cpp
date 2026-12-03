@@ -9,24 +9,26 @@
 #define snprintf _snprintf
 #endif
 
+namespace hoedown {
+
 struct smartypants_data {
 	bool in_squote;
 	bool in_dquote;
 };
 
-static size_t smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__dquote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__amp(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__period(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__number(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__dash(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__squote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__backtick(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__escape(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__ltag(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__period(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__number(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__dash(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__parens(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static size_t smartypants_cb__escape(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
 
 static size_t (*smartypants_cb_ptrs[])
-	(hoedown_buffer *, struct smartypants_data *, uint8_t, const uint8_t *, size_t) =
+	(buffer *, struct smartypants_data *, uint8_t, const uint8_t *, size_t) =
 {
 	NULL,					/* 0 */
 	smartypants_cb__dash,	/* 1 */
@@ -89,7 +91,7 @@ squote_len(const uint8_t *text, size_t size)
 
 /* Converts " or ' at very beginning or end of a word to left or right quote */
 static bool
-smartypants_quotes(hoedown_buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t quote, bool *is_open)
+smartypants_quotes(buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t quote, bool *is_open)
 {
 	char ent[8];
 
@@ -101,7 +103,7 @@ smartypants_quotes(hoedown_buffer *ob, uint8_t previous_char, uint8_t next_char,
 
 	snprintf(ent, sizeof(ent), "&%c%cquo;", (*is_open) ? 'r' : 'l', quote);
 	*is_open = !(*is_open);
-	hoedown_buffer_puts(ob, ent);
+	buffer_puts(ob, ent);
 	return true;
 }
 
@@ -112,7 +114,7 @@ smartypants_quotes(hoedown_buffer *ob, uint8_t previous_char, uint8_t next_char,
 	'text' points at the last character of the single-quote, e.g. ' or ;
 */
 static size_t
-smartypants_squote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size,
+smartypants_squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size,
 				   const uint8_t *squote_text, size_t squote_size)
 {
 	if (size >= 2) {
@@ -150,20 +152,20 @@ smartypants_squote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t pr
 	if (smartypants_quotes(ob, previous_char, size > 0 ? text[1] : 0, 's', &smrt->in_squote))
 		return 0;
 
-	hoedown_buffer_put(ob, squote_text, squote_size);
+	buffer_put(ob, squote_text, squote_size);
 	return 0;
 }
 
 /* Converts ' to left or right single quote. */
 static size_t
-smartypants_cb__squote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	return smartypants_squote(ob, smrt, previous_char, text, size, text, 1);
 }
 
 /* Converts (c), (r), (tm) */
 static size_t
-smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3) {
 		uint8_t t1 = tolower(text[1]);
@@ -185,13 +187,13 @@ smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data */*smrt*/, ui
 		}
 	}
 
-	hoedown_buffer_putc(ob, text[0]);
+	buffer_putc(ob, text[0]);
 	return 0;
 }
 
 /* Converts "--" to em-dash, etc. */
 static size_t
-smartypants_cb__dash(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+smartypants_cb__dash(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3 && text[1] == '-' && text[2] == '-') {
 		HOEDOWN_BUFPUTSL(ob, "&mdash;");
@@ -203,13 +205,13 @@ smartypants_cb__dash(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint
 		return 1;
 	}
 
-	hoedown_buffer_putc(ob, text[0]);
+	buffer_putc(ob, text[0]);
 	return 0;
 }
 
 /* Converts &quot; etc. */
 static size_t
-smartypants_cb__amp(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	size_t len;
 	if (size >= 6 && memcmp(text, "&quot;", 6) == 0) {
@@ -225,13 +227,13 @@ smartypants_cb__amp(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t p
 	if (size >= 4 && memcmp(text, "&#0;", 4) == 0)
 		return 3;
 
-	hoedown_buffer_putc(ob, '&');
+	buffer_putc(ob, '&');
 	return 0;
 }
 
 /* Converts "..." to ellipsis */
 static size_t
-smartypants_cb__period(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+smartypants_cb__period(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3 && text[1] == '.' && text[2] == '.') {
 		HOEDOWN_BUFPUTSL(ob, "&hellip;");
@@ -243,26 +245,26 @@ smartypants_cb__period(hoedown_buffer *ob, struct smartypants_data */*smrt*/, ui
 		return 4;
 	}
 
-	hoedown_buffer_putc(ob, text[0]);
+	buffer_putc(ob, text[0]);
 	return 0;
 }
 
 /* Converts `` to opening double quote */
 static size_t
-smartypants_cb__backtick(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	if (size >= 2 && text[1] == '`') {
 		if (smartypants_quotes(ob, previous_char, size >= 3 ? text[2] : 0, 'd', &smrt->in_dquote))
 			return 1;
 	}
 
-	hoedown_buffer_putc(ob, text[0]);
+	buffer_putc(ob, text[0]);
 	return 0;
 }
 
 /* Converts 1/2, 1/4, 3/4 */
 static size_t
-smartypants_cb__number(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	if (word_boundary(previous_char) && size >= 3) {
 		if (text[0] == '1' && text[1] == '/' && text[2] == '2') {
@@ -289,13 +291,13 @@ smartypants_cb__number(hoedown_buffer *ob, struct smartypants_data */*smrt*/, ui
 		}
 	}
 
-	hoedown_buffer_putc(ob, text[0]);
+	buffer_putc(ob, text[0]);
 	return 0;
 }
 
 /* Converts " to left or right double quote */
 static size_t
-smartypants_cb__dquote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	if (!smartypants_quotes(ob, previous_char, size > 0 ? text[1] : 0, 'd', &smrt->in_dquote))
 		HOEDOWN_BUFPUTSL(ob, "&quot;");
@@ -304,7 +306,7 @@ smartypants_cb__dquote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_
 }
 
 static size_t
-smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	static const char *skip_tags[] = {
 	  "pre", "code", "var", "samp", "kbd", "math", "script", "style"
@@ -319,7 +321,7 @@ smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint
 		while (i + 3 < size && memcmp(text + i, "-->",  3) != 0)
 			i++;
 		i += 3;
-		hoedown_buffer_put(ob, text, i + 1);
+		buffer_put(ob, text, i + 1);
 		return i;
 	}
 
@@ -327,7 +329,7 @@ smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint
 		i++;
 
 	for (tag = 0; tag < skip_tags_count; ++tag) {
-		if (hoedown_html_is_tag(text, size, skip_tags[tag]) == HOEDOWN_HTML_TAG_OPEN)
+		if (html_is_tag(text, size, skip_tags[tag]) == HOEDOWN_HTML_TAG_OPEN)
 			break;
 	}
 
@@ -339,7 +341,7 @@ smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint
 			if (i == size)
 				break;
 
-			if (hoedown_html_is_tag(text + i, size - i, skip_tags[tag]) == HOEDOWN_HTML_TAG_CLOSE)
+			if (html_is_tag(text + i, size - i, skip_tags[tag]) == HOEDOWN_HTML_TAG_CLOSE)
 				break;
 
 			i++;
@@ -349,12 +351,12 @@ smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint
 			i++;
 	}
 
-	hoedown_buffer_put(ob, text, i + 1);
+	buffer_put(ob, text, i + 1);
 	return i;
 }
 
 static size_t
-smartypants_cb__escape(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+smartypants_cb__escape(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size < 2)
 		return 0;
@@ -366,11 +368,11 @@ smartypants_cb__escape(hoedown_buffer *ob, struct smartypants_data */*smrt*/, ui
 	case '.':
 	case '-':
 	case '`':
-		hoedown_buffer_putc(ob, text[1]);
+		buffer_putc(ob, text[1]);
 		return 1;
 
 	default:
-		hoedown_buffer_putc(ob, '\\');
+		buffer_putc(ob, '\\');
 		return 0;
 	}
 }
@@ -406,7 +408,7 @@ static struct {
 #endif
 
 void
-hoedown_html_smartypants(hoedown_buffer *ob, const uint8_t *text, size_t size)
+html_smartypants(buffer *ob, const uint8_t *text, size_t size)
 {
 	size_t i;
 	struct smartypants_data smrt = {false, false};
@@ -414,7 +416,7 @@ hoedown_html_smartypants(hoedown_buffer *ob, const uint8_t *text, size_t size)
 	if (!text)
 		return;
 
-	hoedown_buffer_grow(ob, size);
+	buffer_grow(ob, size);
 
 	for (i = 0; i < size; ++i) {
 		size_t org;
@@ -425,7 +427,7 @@ hoedown_html_smartypants(hoedown_buffer *ob, const uint8_t *text, size_t size)
 			i++;
 
 		if (i > org)
-			hoedown_buffer_put(ob, text + org, i - org);
+			buffer_put(ob, text + org, i - org);
 
 		if (i < size) {
 			i += smartypants_cb_ptrs[(int)action]
@@ -433,3 +435,5 @@ hoedown_html_smartypants(hoedown_buffer *ob, const uint8_t *text, size_t size)
 		}
 	}
 }
+
+} // namespace hoedown

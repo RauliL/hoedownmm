@@ -1,5 +1,5 @@
 /* ANSI-C code produced by gperf version 3.0.3 */
-/* Command-line: gperf -L ANSI-C -N hoedown_find_block_tag -c -C -E -S 1 --ignore-case -m100 html_block_names.gperf  */
+/* Command-line: gperf -L ANSI-C -N find_block_tag -c -C -E -S 1 --ignore-case -m100 html_block_names.gperf  */
 /* Computed positions: -k'1-2' */
 
 #if !((' ' == 32) && ('!' == 33) && ('"' == 34) && ('#' == 35) \
@@ -28,6 +28,8 @@
 /* The character set is not based on ISO-646.  */
 #error "gperf generated tables don't work with this execution character set. Please report a bug to <bug-gnu-gperf@gnu.org>."
 #endif
+
+namespace hoedown {
 
 /* maximum key range = 24, duplicates = 0 */
 
@@ -123,7 +125,7 @@ hash (const char *str, unsigned int len)
 }
 
 const char *
-hoedown_find_block_tag (const char *str, unsigned int len)
+find_block_tag (const char *str, unsigned int len)
 {
   enum
     {
@@ -225,3 +227,5 @@ hoedown_find_block_tag (const char *str, unsigned int len)
     }
   return 0;
 }
+
+} // namespace hoedown
