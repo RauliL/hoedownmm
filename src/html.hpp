@@ -12,18 +12,18 @@ namespace hoedown {
  * CONSTANTS *
  *************/
 
-typedef enum html_flags {
+enum html_flags {
 	HOEDOWN_HTML_SKIP_HTML = (1 << 0),
 	HOEDOWN_HTML_ESCAPE = (1 << 1),
 	HOEDOWN_HTML_HARD_WRAP = (1 << 2),
 	HOEDOWN_HTML_USE_XHTML = (1 << 3)
-} html_flags;
+};
 
-typedef enum html_tag {
+enum html_tag {
 	HOEDOWN_HTML_TAG_NONE = 0,
 	HOEDOWN_HTML_TAG_OPEN,
 	HOEDOWN_HTML_TAG_CLOSE
-} html_tag;
+};
 
 
 /*********
@@ -45,7 +45,6 @@ struct html_renderer_state {
 	/* extra callbacks */
 	void (*link_attributes)(buffer *ob, std::span<const std::uint8_t> url, const renderer_data *data);
 };
-typedef struct html_renderer_state html_renderer_state;
 
 
 /*************

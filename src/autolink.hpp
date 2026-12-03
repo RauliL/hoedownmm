@@ -11,9 +11,9 @@ namespace hoedown {
  * CONSTANTS *
  *************/
 
-typedef enum autolink_flags {
+enum autolink_flags {
 	HOEDOWN_AUTOLINK_SHORT_DOMAINS = (1 << 0)
-} autolink_flags;
+};
 
 
 /*************

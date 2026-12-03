@@ -12,7 +12,7 @@ namespace hoedown {
  * CONSTANTS *
  *************/
 
-typedef enum extensions {
+enum extensions {
 	/* block-level extensions */
 	HOEDOWN_EXT_TABLES = (1 << 0),
 	HOEDOWN_EXT_FENCED_CODE = (1 << 1),
@@ -34,7 +34,7 @@ typedef enum extensions {
 
 	/* negative flags */
 	HOEDOWN_EXT_DISABLE_INDENTED_CODE = (1 << 14)
-} extensions;
+};
 
 #define HOEDOWN_EXT_BLOCK (\
 	HOEDOWN_EXT_TABLES |\
@@ -58,24 +58,24 @@ typedef enum extensions {
 #define HOEDOWN_EXT_NEGATIVE (\
 	HOEDOWN_EXT_DISABLE_INDENTED_CODE )
 
-typedef enum list_flags {
+enum list_flags {
 	HOEDOWN_LIST_ORDERED = (1 << 0),
 	HOEDOWN_LI_BLOCK = (1 << 1)	/* <li> containing block data */
-} list_flags;
+};
 
-typedef enum table_flags {
+enum table_flags {
 	HOEDOWN_TABLE_ALIGN_LEFT = 1,
 	HOEDOWN_TABLE_ALIGN_RIGHT = 2,
 	HOEDOWN_TABLE_ALIGN_CENTER = 3,
 	HOEDOWN_TABLE_ALIGNMASK = 3,
 	HOEDOWN_TABLE_HEADER = 4
-} table_flags;
+};
 
-typedef enum autolink_type {
+enum autolink_type {
 	HOEDOWN_AUTOLINK_NONE,		/* used internally when it is not an autolink*/
 	HOEDOWN_AUTOLINK_NORMAL,	/* normal http/http/ftp/mailto/etc link */
 	HOEDOWN_AUTOLINK_EMAIL		/* e-mail link without explit mailto: */
-} autolink_type;
+};
 
 
 /*********
@@ -83,12 +83,10 @@ typedef enum autolink_type {
  *********/
 
 struct document;
-typedef struct document document;
 
 struct renderer_data {
 	void *opaque;
 };
-typedef struct renderer_data renderer_data;
 
 /* renderer - functions for rendering parsed data */
 struct renderer {
@@ -138,7 +136,6 @@ struct renderer {
 	void (*doc_header)(buffer *ob, bool inline_render, const renderer_data *data);
 	void (*doc_footer)(buffer *ob, bool inline_render, const renderer_data *data);
 };
-typedef struct renderer renderer;
 
 
 /*************
