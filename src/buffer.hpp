@@ -70,9 +70,6 @@ bool buffer_putf(buffer *buf, FILE *file);
 /* buffer_printf: formatted printing to a buffer */
 void buffer_printf(buffer *buf, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 
-/* buffer_put_utf8: put a Unicode character encoded as UTF-8 */
-void buffer_put_utf8(buffer *buf, unsigned int codepoint);
-
 /* HOEDOWN_BUFPUTSL: append a string literal without its terminating NUL */
 #define HOEDOWN_BUFPUTSL(output, literal) \
 	buffer_put(output, literal, sizeof(literal) - 1)

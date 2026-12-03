@@ -34,7 +34,6 @@ add_library(
   ./src/html.cpp
   ./src/html_blocks.cpp
   ./src/html_smartypants.cpp
-  ./src/version.cpp
 )
 
 add_executable(

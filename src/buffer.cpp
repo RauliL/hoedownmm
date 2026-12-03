@@ -45,33 +45,4 @@ buffer_printf(buffer *buf, const char *fmt, ...)
 	buf->pop_back();
 }
 
-void
-buffer_put_utf8(buffer *buf, unsigned int c)
-{
-	unsigned char unichar[4];
-
-	if (c < 0x80) {
-		buffer_putc(buf, static_cast<std::uint8_t>(c));
-	} else if (c < 0x800) {
-		unichar[0] = static_cast<unsigned char>(192 + (c / 64));
-		unichar[1] = static_cast<unsigned char>(128 + (c % 64));
-		buffer_put(buf, unichar, 2);
-	} else if (c - 0xd800u < 0x800) {
-		HOEDOWN_BUFPUTSL(buf, "\xef\xbf\xbd");
-	} else if (c < 0x10000) {
-		unichar[0] = static_cast<unsigned char>(224 + (c / 4096));
-		unichar[1] = static_cast<unsigned char>(128 + (c / 64) % 64);
-		unichar[2] = static_cast<unsigned char>(128 + (c % 64));
-		buffer_put(buf, unichar, 3);
-	} else if (c < 0x110000) {
-		unichar[0] = static_cast<unsigned char>(240 + (c / 262144));
-		unichar[1] = static_cast<unsigned char>(128 + (c / 4096) % 64);
-		unichar[2] = static_cast<unsigned char>(128 + (c / 64) % 64);
-		unichar[3] = static_cast<unsigned char>(128 + (c % 64));
-		buffer_put(buf, unichar, 4);
-	} else {
-		HOEDOWN_BUFPUTSL(buf, "\xef\xbf\xbd");
-	}
-}
-
 } // namespace hoedown

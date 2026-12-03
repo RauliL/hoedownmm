@@ -152,9 +152,6 @@ document *document_new(
 /* document_render: render regular Markdown using the document processor */
 void document_render(document *doc, buffer *ob, const uint8_t *data, size_t size);
 
-/* document_render_inline: render inline Markdown using the document processor */
-void document_render_inline(document *doc, buffer *ob, const uint8_t *data, size_t size);
-
 /* document_free: deallocate a document processor instance */
 void document_free(document *doc);
 

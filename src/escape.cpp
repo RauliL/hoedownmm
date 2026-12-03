@@ -7,10 +7,6 @@
 
 namespace hoedown {
 
-#define likely(x)       __builtin_expect((x),1)
-#define unlikely(x)     __builtin_expect((x),0)
-
-
 /*
  * The following characters will not be escaped:
  *
@@ -74,7 +70,7 @@ escape_href(buffer *ob, const uint8_t *data, size_t size)
 			return;
 		}
 
-		if (likely(i > mark)) {
+		if (i > mark) {
 			buffer_put(ob, data + mark, i - mark);
 		}
 
@@ -173,7 +169,7 @@ escape_html(buffer *ob, const uint8_t *data, size_t size, bool secure)
 			return;
 		}
 
-		if (likely(i > mark))
+		if (i > mark)
 			buffer_put(ob, data + mark, i - mark);
 
 		if (i >= size) break;

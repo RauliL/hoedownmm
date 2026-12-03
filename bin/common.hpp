@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iostream>
 
 #define str(x) __str(x)
 #define __str(x) #x
@@ -43,7 +44,7 @@ print_option(char short_opt, const char *long_opt, const char *description)
 void
 print_version()
 {
-	printf("Built with Hoedown " HOEDOWN_VERSION ".\n");
+    std::cout << "Built with Hoedown " << hoedown::version << "." << std::endl;
 }
 
 int

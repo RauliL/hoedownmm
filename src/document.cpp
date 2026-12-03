@@ -2912,53 +2912,6 @@ document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
 }
 
 void
-document_render_inline(document *doc, buffer *ob, const uint8_t *data, size_t size)
-{
-	size_t i = 0, mark;
-	buffer *text = buffer_new(64);
-
-	/* reset the references table */
-	memset(&doc->refs, 0x0, REF_TABLE_SIZE * sizeof(void *));
-
-	/* first pass: expand tabs and process newlines */
-	buffer_grow(text, size);
-	while (1) {
-		mark = i;
-		while (i < size && data[i] != '\n' && data[i] != '\r')
-			i++;
-
-		expand_tabs(text, data + mark, i - mark);
-
-		if (i >= size)
-			break;
-
-		while (i < size && (data[i] == '\n' || data[i] == '\r')) {
-			/* add one \n per newline */
-			if (data[i] == '\n' || (i + 1 < size && data[i + 1] != '\n'))
-				buffer_putc(text, '\n');
-			i++;
-		}
-	}
-
-	/* second pass: actual rendering */
-	buffer_grow(ob, text->size() + (text->size() >> 1));
-
-	if (doc->md.doc_header)
-		doc->md.doc_header(ob, true, &doc->data);
-
-	parse_inline(ob, doc, text->data(), text->size());
-
-	if (doc->md.doc_footer)
-		doc->md.doc_footer(ob, true, &doc->data);
-
-	/* clean-up */
-	buffer_free(text);
-
-	assert(doc->work_bufs[BUFFER_SPAN].used == 0);
-	assert(doc->work_bufs[BUFFER_BLOCK].used == 0);
-}
-
-void
 document_free(document *doc)
 {
 	delete doc;
