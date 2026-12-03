@@ -125,8 +125,8 @@ struct buffer_pool {
 };
 
 struct document {
-	renderer md;
-	renderer_data data;
+	std::unique_ptr<renderer> md;
+	syntax syntax_mask;
 
 	struct link_ref *refs[REF_TABLE_SIZE];
 	struct footnote_list footnotes_found;
@@ -491,11 +491,7 @@ parse_inline(buffer *ob, document *doc, uint8_t *data, size_t size)
 		while (end < size && active_char[data[end]] == 0)
 			end++;
 
-		if (doc->md.normal_text) {
-			doc->md.normal_text(ob, std::span<const uint8_t>(data + i, end - i), &doc->data);
-		}
-		else
-			buffer_put(ob, data + i, end - i);
+		doc->md->text(*ob, std::span<const uint8_t>(data + i, end - i));
 
 		if (end >= size) break;
 		i = end;
@@ -645,9 +641,9 @@ parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 			parse_inline(work, doc, data, i);
 
 			if (doc->ext_flags & HOEDOWN_EXT_UNDERLINE && c == '_')
-				r = doc->md.underline(ob, buffer_span(work), &doc->data);
+				r = doc->md->underline(*ob, buffer_span(work));
 			else
-				r = doc->md.emphasis(ob, buffer_span(work), &doc->data);
+				r = doc->md->emphasis(*ob, buffer_span(work));
 
 			popbuf(doc, BUFFER_SPAN);
 			return r ? i + 1 : 0;
@@ -675,11 +671,11 @@ parse_emph2(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 			parse_inline(work, doc, data, i);
 
 			if (c == '~')
-				r = doc->md.strikethrough(ob, buffer_span(work), &doc->data);
+				r = doc->md->strikethrough(*ob, buffer_span(work));
 			else if (c == '=')
-				r = doc->md.highlight(ob, buffer_span(work), &doc->data);
+				r = doc->md->highlight(*ob, buffer_span(work));
 			else
-				r = doc->md.double_emphasis(ob, buffer_span(work), &doc->data);
+				r = doc->md->double_emphasis(*ob, buffer_span(work));
 
 			popbuf(doc, BUFFER_SPAN);
 			return r ? i + 2 : 0;
@@ -706,12 +702,12 @@ parse_emph3(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 		if (data[i] != c || _isspace(data[i - 1]))
 			continue;
 
-		if (i + 2 < size && data[i + 1] == c && data[i + 2] == c && doc->md.triple_emphasis) {
+		if (i + 2 < size && data[i + 1] == c && data[i + 2] == c && (doc->syntax_mask & HOEDOWN_SYNTAX_TRIPLE_EMPHASIS)) {
 			/* triple symbol found */
 			buffer *work = newbuf(doc, BUFFER_SPAN);
 
 			parse_inline(work, doc, data, i);
-			r = doc->md.triple_emphasis(ob, buffer_span(work), &doc->data);
+			r = doc->md->triple_emphasis(*ob, buffer_span(work));
 			popbuf(doc, BUFFER_SPAN);
 			return r ? i + 3 : 0;
 
@@ -737,7 +733,7 @@ parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size,
 {
 	size_t i = delimsz;
 
-	if (!doc->md.math)
+	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_MATH))
 		return 0;
 
 	/* find ending delimiter */
@@ -765,7 +761,7 @@ parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size,
 		displaymode = is_empty_all(data - offset, offset) && is_empty_all(data + i, size - i);
 
 	/* call callback */
-	if (doc->md.math(ob, text, displaymode, &doc->data))
+	if (doc->md->math(*ob, text, displaymode))
 		return i;
 
 	return 0;
@@ -821,7 +817,7 @@ char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t /
 	while (!ob->empty() && ob->back() == ' ')
 		ob->pop_back();
 
-	return doc->md.linebreak(ob, &doc->data) ? 1 : 0;
+	return doc->md->line_break(*ob) ? 1 : 0;
 }
 
 
@@ -856,10 +852,10 @@ char_codespan(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_
 
 	/* real code span */
 	if (f_begin < f_end) {
-		if (!doc->md.codespan(ob, std::span<const uint8_t>(data + f_begin, f_end - f_begin), &doc->data))
+		if (!doc->md->code_span(*ob, std::span<const uint8_t>(data + f_begin, f_end - f_begin)))
 			end = 0;
 	} else {
-		if (!doc->md.codespan(ob, {}, &doc->data))
+		if (!doc->md->code_span(*ob, {}))
 			end = 0;
 	}
 
@@ -901,11 +897,11 @@ char_quote(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t s
 		buffer *work = newbuf(doc, BUFFER_SPAN);
 		parse_inline(work, doc, data + f_begin, f_end - f_begin);
 
-		if (!doc->md.quote(ob, buffer_span(work), &doc->data))
+		if (!doc->md->quote(*ob, buffer_span(work)))
 			end = 0;
 		popbuf(doc, BUFFER_SPAN);
 	} else {
-		if (!doc->md.quote(ob, {}, &doc->data))
+		if (!doc->md->quote(*ob, {}))
 			end = 0;
 	}
 
@@ -931,15 +927,9 @@ char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size
 		if (strchr(escape_chars, data[1]) == NULL)
 			return 0;
 
-		if (doc->md.normal_text) {
-			doc->md.normal_text(ob, std::span<const uint8_t>(data + 1, 1), &doc->data);
-		}
-		else buffer_putc(ob, data[1]);
+		doc->md->text(*ob, std::span<const uint8_t>(data + 1, 1));
 	} else if (size == 1) {
-		if (doc->md.normal_text) {
-			doc->md.normal_text(ob, std::span<const uint8_t>(data, 1), &doc->data);
-		}
-		else buffer_putc(ob, data[0]);
+		doc->md->text(*ob, std::span<const uint8_t>(data, 1));
 	}
 
 	return 2;
@@ -963,10 +953,7 @@ char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t 
 	else
 		return 0; /* lone '&' */
 
-	if (doc->md.entity) {
-		doc->md.entity(ob, std::span<const uint8_t>(data, end), &doc->data);
-	}
-	else buffer_put(ob, data, end);
+	doc->md->entity(*ob, std::span<const uint8_t>(data, end));
 
 	return end;
 }
@@ -980,14 +967,14 @@ char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, siz
 	bool ret = false;
 
 	if (end > 2) {
-		if (doc->md.autolink && altype != HOEDOWN_AUTOLINK_NONE) {
+		if ((doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) && altype != HOEDOWN_AUTOLINK_NONE) {
 			buffer *u_link = newbuf(doc, BUFFER_SPAN);
 			unscape_text(u_link, std::span<const uint8_t>(data + 1, end - 2));
-			ret = doc->md.autolink(ob, buffer_span(u_link), altype, &doc->data);
+			ret = doc->md->autolink(*ob, buffer_span(u_link), altype);
 			popbuf(doc, BUFFER_SPAN);
 		}
-		else if (doc->md.raw_html)
-			ret = doc->md.raw_html(ob, std::span<const uint8_t>(data, end), &doc->data);
+		else if (doc->syntax_mask & HOEDOWN_SYNTAX_RAW_HTML)
+			ret = doc->md->raw_html(*ob, std::span<const uint8_t>(data, end));
 	}
 
 	if (!ret) return 0;
@@ -1000,7 +987,7 @@ char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	buffer *link, *link_url, *link_text;
 	size_t link_len, rewind;
 
-	if (!doc->md.link || doc->in_link_body)
+	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_LINK) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
@@ -1015,14 +1002,10 @@ char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 		else
 			ob->clear();
 
-		if (doc->md.normal_text) {
-			link_text = newbuf(doc, BUFFER_SPAN);
-			doc->md.normal_text(link_text, buffer_span(link), &doc->data);
-			doc->md.link(ob, buffer_span(link_text), buffer_span(link_url), {}, &doc->data);
-			popbuf(doc, BUFFER_SPAN);
-		} else {
-			doc->md.link(ob, buffer_span(link), buffer_span(link_url), {}, &doc->data);
-		}
+		link_text = newbuf(doc, BUFFER_SPAN);
+		doc->md->text(*link_text, buffer_span(link));
+		doc->md->link(*ob, buffer_span(link_text), buffer_span(link_url), {});
+		popbuf(doc, BUFFER_SPAN);
 		popbuf(doc, BUFFER_SPAN);
 	}
 
@@ -1036,7 +1019,7 @@ char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, siz
 	buffer *link;
 	size_t link_len, rewind;
 
-	if (!doc->md.autolink || doc->in_link_body)
+	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
@@ -1047,7 +1030,7 @@ char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, siz
 		else
 			ob->clear();
 
-		doc->md.autolink(ob, buffer_span(link), HOEDOWN_AUTOLINK_EMAIL, &doc->data);
+		doc->md->autolink(*ob, buffer_span(link), HOEDOWN_AUTOLINK_EMAIL);
 	}
 
 	popbuf(doc, BUFFER_SPAN);
@@ -1060,7 +1043,7 @@ char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	buffer *link;
 	size_t link_len, rewind;
 
-	if (!doc->md.autolink || doc->in_link_body)
+	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
@@ -1071,7 +1054,7 @@ char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 		else
 			ob->clear();
 
-		doc->md.autolink(ob, buffer_span(link), HOEDOWN_AUTOLINK_NORMAL, &doc->data);
+		doc->md->autolink(*ob, buffer_span(link), HOEDOWN_AUTOLINK_NORMAL);
 	}
 
 	popbuf(doc, BUFFER_SPAN);
@@ -1105,8 +1088,8 @@ char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 	int qtype = 0;
 
 	/* checking whether the correct renderer exists */
-	if ((is_footnote && !doc->md.footnote_ref) || (is_img && !doc->md.image)
-		|| (!is_img && !is_footnote && !doc->md.link))
+	if ((is_footnote && !(doc->syntax_mask & HOEDOWN_SYNTAX_FOOTNOTE_REF)) || (is_img && !(doc->syntax_mask & HOEDOWN_SYNTAX_IMAGE))
+		|| (!is_img && !is_footnote && !(doc->syntax_mask & HOEDOWN_SYNTAX_LINK)))
 		goto cleanup;
 
 	/* looking for the matching closing bracket */
@@ -1133,8 +1116,7 @@ char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 			fr->num = doc->footnotes_used.count;
 
 			/* render */
-			if (doc->md.footnote_ref)
-				ret = doc->md.footnote_ref(ob, fr->num, &doc->data);
+			ret = doc->md->footnote_ref(*ob, fr->num);
 		}
 
 		goto cleanup;
@@ -1300,9 +1282,9 @@ char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 
 	/* calling the relevant rendering function */
 	if (is_img) {
-		ret = doc->md.image(ob, buffer_span(u_link), buffer_span(title), buffer_span(content), &doc->data);
+		ret = doc->md->image(*ob, buffer_span(u_link), buffer_span(title), buffer_span(content));
 	} else {
-		ret = doc->md.link(ob, buffer_span(content), buffer_span(u_link), buffer_span(title), &doc->data);
+		ret = doc->md->link(*ob, buffer_span(content), buffer_span(u_link), buffer_span(title));
 	}
 
 	/* cleanup */
@@ -1317,7 +1299,7 @@ char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, si
 	size_t sup_start, sup_len;
 	buffer *sup;
 
-	if (!doc->md.superscript)
+	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_SUPERSCRIPT))
 		return 0;
 
 	if (size < 2)
@@ -1341,7 +1323,7 @@ char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, si
 
 	sup = newbuf(doc, BUFFER_SPAN);
 	parse_inline(sup, doc, data + sup_start, sup_len - sup_start);
-	doc->md.superscript(ob, buffer_span(sup), &doc->data);
+	doc->md->superscript(*ob, buffer_span(sup));
 	popbuf(doc, BUFFER_SPAN);
 
 	return (sup_start == 2) ? sup_len + 1 : sup_len;
@@ -1643,8 +1625,7 @@ parse_blockquote(buffer *ob, document *doc, uint8_t *data, size_t size)
 	}
 
 	parse_block(out, doc, work_data, work_size);
-	if (doc->md.blockquote)
-		doc->md.blockquote(ob, buffer_span(out), &doc->data);
+	doc->md->block_quote(*ob, buffer_span(out));
 	popbuf(doc, BUFFER_BLOCK);
 	return end;
 }
@@ -1687,8 +1668,7 @@ parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 	if (!level) {
 		buffer *tmp = newbuf(doc, BUFFER_BLOCK);
 		parse_inline(tmp, doc, work_data, work_size);
-		if (doc->md.paragraph)
-			doc->md.paragraph(ob, buffer_span(tmp), &doc->data);
+		doc->md->paragraph(*ob, buffer_span(tmp));
 		popbuf(doc, BUFFER_BLOCK);
 	} else {
 		buffer *header_work;
@@ -1709,8 +1689,7 @@ parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 				buffer *tmp = newbuf(doc, BUFFER_BLOCK);
 				parse_inline(tmp, doc, work_data, work_size);
 
-				if (doc->md.paragraph)
-					doc->md.paragraph(ob, buffer_span(tmp), &doc->data);
+				doc->md->paragraph(*ob, buffer_span(tmp));
 
 				popbuf(doc, BUFFER_BLOCK);
 				work_data += beg;
@@ -1722,8 +1701,7 @@ parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 		header_work = newbuf(doc, BUFFER_SPAN);
 		parse_inline(header_work, doc, work_data, work_size);
 
-		if (doc->md.header)
-			doc->md.header(ob, buffer_span(header_work), (int)level, &doc->data);
+		doc->md->header(*ob, buffer_span(header_work), (int)level);
 
 		popbuf(doc, BUFFER_SPAN);
 	}
@@ -1767,8 +1745,7 @@ parse_fencedcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 	text = std::span<const uint8_t>(data + text_start, line_start - text_start);
 
-	if (doc->md.blockcode)
-		doc->md.blockcode(ob, text, lang, &doc->data);
+	doc->md->block_code(*ob, text, lang);
 
 	return i;
 }
@@ -1807,8 +1784,7 @@ parse_blockcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 	buffer_putc(work, '\n');
 
-	if (doc->md.blockcode)
-		doc->md.blockcode(ob, buffer_span(work), {}, &doc->data);
+	doc->md->block_code(*ob, buffer_span(work), {});
 
 	popbuf(doc, BUFFER_BLOCK);
 	return beg;
@@ -1943,8 +1919,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 	}
 
 	/* render of li itself */
-	if (doc->md.listitem)
-		doc->md.listitem(ob, buffer_span(inter), *flags, &doc->data);
+	doc->md->list_item(*ob, buffer_span(inter), *flags);
 
 	popbuf(doc, BUFFER_SPAN);
 	popbuf(doc, BUFFER_SPAN);
@@ -1969,8 +1944,7 @@ parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags fla
 			break;
 	}
 
-	if (doc->md.list)
-		doc->md.list(ob, buffer_span(work), flags, &doc->data);
+	doc->md->list(*ob, buffer_span(work), flags);
 	popbuf(doc, BUFFER_BLOCK);
 	return i;
 }
@@ -2001,8 +1975,7 @@ parse_atxheader(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 		parse_inline(work, doc, data + i, end - i);
 
-		if (doc->md.header)
-			doc->md.header(ob, buffer_span(work), (int)level, &doc->data);
+		doc->md->header(*ob, buffer_span(work), (int)level);
 
 		popbuf(doc, BUFFER_SPAN);
 	}
@@ -2019,8 +1992,7 @@ parse_footnote_def(buffer *ob, document *doc, unsigned int num, uint8_t *data, s
 
 	parse_block(work, doc, data, size);
 
-	if (doc->md.footnote_def)
-	doc->md.footnote_def(ob, buffer_span(work), num, &doc->data);
+	doc->md->footnote_definition(*ob, buffer_span(work), num);
 	popbuf(doc, BUFFER_SPAN);
 }
 
@@ -2044,8 +2016,7 @@ parse_footnote_list(buffer *ob, document *doc, struct footnote_list *footnotes)
 		item = item->next;
 	}
 
-	if (doc->md.footnotes)
-		doc->md.footnotes(ob, buffer_span(work), &doc->data);
+	doc->md->footnotes(*ob, buffer_span(work));
 	popbuf(doc, BUFFER_BLOCK);
 }
 
@@ -2162,8 +2133,8 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 
 			if (j) {
 				work_size = i + j;
-				if (do_render && doc->md.blockhtml)
-					doc->md.blockhtml(ob, std::span<const uint8_t>(data, work_size), &doc->data);
+				if (do_render)
+					doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
 				return work_size;
 			}
 		}
@@ -2179,8 +2150,8 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 				j = is_empty(data + i, size - i);
 				if (j) {
 					work_size = i + j;
-					if (do_render && doc->md.blockhtml)
-						doc->md.blockhtml(ob, std::span<const uint8_t>(data, work_size), &doc->data);
+					if (do_render)
+						doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
 					return work_size;
 				}
 			}
@@ -2204,8 +2175,8 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 
 	/* the end of the block has been found */
 	work_size = tag_end;
-	if (do_render && doc->md.blockhtml)
-		doc->md.blockhtml(ob, std::span<const uint8_t>(data, work_size), &doc->data);
+	if (do_render)
+		doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
 
 	return tag_end;
 }
@@ -2222,9 +2193,6 @@ parse_table_row(
 {
 	size_t i = 0, col, len;
 	buffer *row_work = 0;
-
-	if (!doc->md.table_cell || !doc->md.table_row)
-		return;
 
 	row_work = newbuf(doc, BUFFER_SPAN);
 
@@ -2259,17 +2227,17 @@ parse_table_row(
 			cell_end--;
 
 		parse_inline(cell_work, doc, data + cell_start, 1 + cell_end - cell_start);
-		doc->md.table_cell(row_work, buffer_span(cell_work), col_data[col] | header_flag, &doc->data);
+		doc->md->table_cell(*row_work, buffer_span(cell_work), col_data[col] | header_flag);
 
 		popbuf(doc, BUFFER_SPAN);
 		i++;
 	}
 
 	for (; col < columns; ++col) {
-		doc->md.table_cell(row_work, {}, col_data[col] | header_flag, &doc->data);
+		doc->md->table_cell(*row_work, {}, col_data[col] | header_flag);
 	}
 
-	doc->md.table_row(ob, buffer_span(row_work), &doc->data);
+	doc->md->table_row(*ob, buffer_span(row_work));
 
 	popbuf(doc, BUFFER_SPAN);
 }
@@ -2416,14 +2384,9 @@ parse_table(
 			i++;
 		}
 
-        if (doc->md.table_header)
-            doc->md.table_header(work, buffer_span(header_work), &doc->data);
-
-        if (doc->md.table_body)
-            doc->md.table_body(work, buffer_span(body_work), &doc->data);
-
-		if (doc->md.table)
-			doc->md.table(ob, buffer_span(work), &doc->data);
+		doc->md->table_header(*work, buffer_span(header_work));
+		doc->md->table_body(*work, buffer_span(body_work));
+		doc->md->table(*ob, buffer_span(work));
 	}
 
 	popbuf(doc, BUFFER_SPAN);
@@ -2451,7 +2414,7 @@ parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 		if (is_atxheader(doc, txt_data, end))
 			beg += parse_atxheader(ob, doc, txt_data, end);
 
-		else if (data[beg] == '<' && doc->md.blockhtml &&
+		else if (data[beg] == '<' && (doc->syntax_mask & HOEDOWN_SYNTAX_HTML_BLOCK) &&
 				(i = parse_htmlblock(ob, doc, txt_data, end, true)) != 0)
 			beg += i;
 
@@ -2459,8 +2422,7 @@ parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 			beg += i;
 
 		else if (is_hrule(txt_data, end)) {
-			if (doc->md.hrule)
-				doc->md.hrule(ob, &doc->data);
+			doc->md->rule(*ob);
 
 			while (beg < size && data[beg] != '\n')
 				beg++;
@@ -2753,7 +2715,7 @@ static void expand_tabs(buffer *ob, const uint8_t *line, size_t size)
 
 document *
 document_new(
-	const renderer *renderer,
+	std::unique_ptr<renderer> renderer,
 	extensions extensions,
 	size_t max_nesting)
 {
@@ -2762,17 +2724,16 @@ document_new(
 	assert(max_nesting > 0 && renderer);
 
 	doc = new document{};
-	doc->md = *renderer;
-
-	doc->data.opaque = renderer->opaque;
+	doc->syntax_mask = renderer->enabled();
+	doc->md = std::move(renderer);
 
 	memset(doc->active_char, 0x0, 256);
 
-	if (extensions & HOEDOWN_EXT_UNDERLINE && doc->md.underline) {
+	if ((extensions & HOEDOWN_EXT_UNDERLINE) && (doc->syntax_mask & HOEDOWN_SYNTAX_UNDERLINE)) {
 		doc->active_char['_'] = MD_CHAR_EMPHASIS;
 	}
 
-	if (doc->md.emphasis || doc->md.double_emphasis || doc->md.triple_emphasis) {
+	if (doc->syntax_mask & (HOEDOWN_SYNTAX_EMPHASIS | HOEDOWN_SYNTAX_DOUBLE_EMPHASIS | HOEDOWN_SYNTAX_TRIPLE_EMPHASIS)) {
 		doc->active_char['*'] = MD_CHAR_EMPHASIS;
 		doc->active_char['_'] = MD_CHAR_EMPHASIS;
 		if (extensions & HOEDOWN_EXT_STRIKETHROUGH)
@@ -2781,13 +2742,13 @@ document_new(
 			doc->active_char['='] = MD_CHAR_EMPHASIS;
 	}
 
-	if (doc->md.codespan)
+	if (doc->syntax_mask & HOEDOWN_SYNTAX_CODESPAN)
 		doc->active_char['`'] = MD_CHAR_CODESPAN;
 
-	if (doc->md.linebreak)
+	if (doc->syntax_mask & HOEDOWN_SYNTAX_LINEBREAK)
 		doc->active_char['\n'] = MD_CHAR_LINEBREAK;
 
-	if (doc->md.image || doc->md.link || doc->md.footnotes || doc->md.footnote_ref) {
+	if (doc->syntax_mask & (HOEDOWN_SYNTAX_IMAGE | HOEDOWN_SYNTAX_LINK | HOEDOWN_SYNTAX_FOOTNOTES | HOEDOWN_SYNTAX_FOOTNOTE_REF)) {
 		doc->active_char['['] = MD_CHAR_LINK;
 		doc->active_char['!'] = MD_CHAR_IMAGE;
 	}
@@ -2881,8 +2842,7 @@ document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
 	buffer_grow(ob, text->size() + (text->size() >> 1));
 
 	/* second pass: actual rendering */
-	if (doc->md.doc_header)
-		doc->md.doc_header(ob, false, &doc->data);
+	doc->md->document_header(*ob);
 
 	if (text->size()) {
 		/* adding a final newline if not already present */
@@ -2896,8 +2856,7 @@ document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
 	if (footnotes_enabled)
 		parse_footnote_list(ob, doc, &doc->footnotes_used);
 
-	if (doc->md.doc_footer)
-		doc->md.doc_footer(ob, false, &doc->data);
+	doc->md->document_footer(*ob);
 
 	/* clean-up */
 	buffer_free(text);

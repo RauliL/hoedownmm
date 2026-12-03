@@ -30,20 +30,70 @@ enum html_tag {
  * TYPES *
  *********/
 
-struct html_renderer_state {
-	void *opaque;
+class html_renderer : public renderer {
+public:
+	html_renderer(html_flags flags, int nesting_level);
 
-	struct {
-		int header_count;
-		int current_level;
-		int level_offset;
-		int nesting_level;
-	} toc_data;
+	syntax enabled() const override;
 
-	html_flags flags;
+	void block_code(buffer &out, std::span<const std::uint8_t> text, std::span<const std::uint8_t> lang) override;
+	void block_quote(buffer &out, std::span<const std::uint8_t> content) override;
+	void header(buffer &out, std::span<const std::uint8_t> content, int level) override;
+	void rule(buffer &out) override;
+	void list(buffer &out, std::span<const std::uint8_t> content, list_flags flags) override;
+	void list_item(buffer &out, std::span<const std::uint8_t> content, list_flags flags) override;
+	void paragraph(buffer &out, std::span<const std::uint8_t> content) override;
+	void table(buffer &out, std::span<const std::uint8_t> content) override;
+	void table_header(buffer &out, std::span<const std::uint8_t> content) override;
+	void table_body(buffer &out, std::span<const std::uint8_t> content) override;
+	void table_row(buffer &out, std::span<const std::uint8_t> content) override;
+	void table_cell(buffer &out, std::span<const std::uint8_t> content, table_flags flags) override;
+	void footnotes(buffer &out, std::span<const std::uint8_t> content) override;
+	void footnote_definition(buffer &out, std::span<const std::uint8_t> content, unsigned int num) override;
+	void html_block(buffer &out, std::span<const std::uint8_t> text) override;
 
-	/* extra callbacks */
-	void (*link_attributes)(buffer *ob, std::span<const std::uint8_t> url, const renderer_data *data);
+	bool autolink(buffer &out, std::span<const std::uint8_t> link, autolink_type type) override;
+	bool code_span(buffer &out, std::span<const std::uint8_t> text) override;
+	bool double_emphasis(buffer &out, std::span<const std::uint8_t> content) override;
+	bool emphasis(buffer &out, std::span<const std::uint8_t> content) override;
+	bool underline(buffer &out, std::span<const std::uint8_t> content) override;
+	bool highlight(buffer &out, std::span<const std::uint8_t> content) override;
+	bool quote(buffer &out, std::span<const std::uint8_t> content) override;
+	bool image(buffer &out, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, std::span<const std::uint8_t> alt) override;
+	bool line_break(buffer &out) override;
+	bool link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> url, std::span<const std::uint8_t> title) override;
+	bool triple_emphasis(buffer &out, std::span<const std::uint8_t> content) override;
+	bool strikethrough(buffer &out, std::span<const std::uint8_t> content) override;
+	bool superscript(buffer &out, std::span<const std::uint8_t> content) override;
+	bool footnote_ref(buffer &out, unsigned int num) override;
+	bool math(buffer &out, std::span<const std::uint8_t> text, bool display) override;
+	bool raw_html(buffer &out, std::span<const std::uint8_t> text) override;
+
+	void text(buffer &out, std::span<const std::uint8_t> text) override;
+
+protected:
+	/* Called while an anchor tag is open, after the href quote and before '>'. */
+	virtual void link_attributes(buffer &/*out*/, std::span<const std::uint8_t> /*url*/) {}
+
+	bool xhtml() const { return (flags_ & HOEDOWN_HTML_USE_XHTML) != 0; }
+
+	bool emit_blocks_ = true;
+	html_flags flags_{};
+	int header_count_ = 0;
+	int current_level_ = 0;
+	int level_offset_ = 0;
+	int nesting_level_ = 0;
+};
+
+class toc_renderer : public html_renderer {
+public:
+	explicit toc_renderer(int nesting_level);
+
+	syntax enabled() const override;
+
+	void header(buffer &out, std::span<const std::uint8_t> content, int level) override;
+	bool link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> url, std::span<const std::uint8_t> title) override;
+	void document_footer(buffer &out) override;
 };
 
 
@@ -56,21 +106,6 @@ void html_smartypants(buffer *ob, const uint8_t *data, size_t size);
 
 /* html_is_tag: checks if data starts with a specific tag, returns the tag type or NONE */
 html_tag html_is_tag(const uint8_t *data, size_t size, const char *tagname);
-
-
-/* html_renderer_new: allocates a regular HTML renderer */
-renderer *html_renderer_new(
-	html_flags render_flags,
-	int nesting_level
-);
-
-/* html_toc_renderer_new: like html_renderer_new, but the returned renderer produces the Table of Contents */
-renderer *html_toc_renderer_new(
-	int nesting_level
-);
-
-/* html_renderer_free: deallocate an HTML renderer */
-void html_renderer_free(renderer *renderer);
 
 
 // int and unsigned overloads are both required. An int parameter is not

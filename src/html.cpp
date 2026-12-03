@@ -9,8 +9,6 @@
 
 namespace hoedown {
 
-#define USE_XHTML(opt) (opt->flags & HOEDOWN_HTML_USE_XHTML)
-
 html_tag
 html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 {
@@ -47,10 +45,11 @@ html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 /********************
  * GENERIC RENDERER *
  ********************/
-static bool
-rndr_autolink(buffer *ob, std::span<const uint8_t> link, autolink_type type, const renderer_data *data)
+bool
+html_renderer::autolink(buffer &out, std::span<const uint8_t> link, autolink_type type)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+
 
 	if (link.empty())
 		return false;
@@ -60,13 +59,9 @@ rndr_autolink(buffer *ob, std::span<const uint8_t> link, autolink_type type, con
 		HOEDOWN_BUFPUTSL(ob, "mailto:");
 	escape_href(ob, link.data(), link.size());
 
-	if (state->link_attributes) {
-		buffer_putc(ob, '\"');
-		state->link_attributes(ob, link, data);
-		buffer_putc(ob, '>');
-	} else {
-		HOEDOWN_BUFPUTSL(ob, "\">");
-	}
+	buffer_putc(ob, '"');
+	link_attributes(*ob, link);
+	buffer_putc(ob, '>');
 
 	/*
 	 * Pretty printing: if we get an email address as
@@ -84,9 +79,12 @@ rndr_autolink(buffer *ob, std::span<const uint8_t> link, autolink_type type, con
 	return true;
 }
 
-static void
-rndr_blockcode(buffer *ob, std::span<const uint8_t> text, std::span<const uint8_t> lang, const renderer_data */*data*/)
+void
+html_renderer::block_code(buffer &out, std::span<const uint8_t> text, std::span<const uint8_t> lang)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	if (ob->size()) buffer_putc(ob, '\n');
 
 	if (!lang.empty()) {
@@ -103,27 +101,34 @@ rndr_blockcode(buffer *ob, std::span<const uint8_t> text, std::span<const uint8_
 	HOEDOWN_BUFPUTSL(ob, "</code></pre>\n");
 }
 
-static void
-rndr_blockquote(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::block_quote(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	if (ob->size()) buffer_putc(ob, '\n');
 	HOEDOWN_BUFPUTSL(ob, "<blockquote>\n");
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
 	HOEDOWN_BUFPUTSL(ob, "</blockquote>\n");
 }
 
-static bool
-rndr_codespan(buffer *ob, std::span<const uint8_t> text, const renderer_data */*data*/)
+bool
+html_renderer::code_span(buffer &out, std::span<const uint8_t> text)
 {
+	buffer *ob = &out;
+
 	HOEDOWN_BUFPUTSL(ob, "<code>");
 	if (!text.empty()) escape_html(ob, text.data(), text.size(), false);
 	HOEDOWN_BUFPUTSL(ob, "</code>");
 	return true;
 }
 
-static bool
-rndr_strikethrough(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::strikethrough(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty())
 		return false;
 
@@ -133,9 +138,11 @@ rndr_strikethrough(buffer *ob, std::span<const uint8_t> content, const renderer_
 	return true;
 }
 
-static bool
-rndr_double_emphasis(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::double_emphasis(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty())
 		return false;
 
@@ -146,9 +153,11 @@ rndr_double_emphasis(buffer *ob, std::span<const uint8_t> content, const rendere
 	return true;
 }
 
-static bool
-rndr_emphasis(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::emphasis(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty()) return false;
 	HOEDOWN_BUFPUTSL(ob, "<em>");
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
@@ -156,9 +165,11 @@ rndr_emphasis(buffer *ob, std::span<const uint8_t> content, const renderer_data 
 	return true;
 }
 
-static bool
-rndr_underline(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::underline(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty())
 		return false;
 
@@ -169,9 +180,11 @@ rndr_underline(buffer *ob, std::span<const uint8_t> content, const renderer_data
 	return true;
 }
 
-static bool
-rndr_highlight(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::highlight(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty())
 		return false;
 
@@ -182,9 +195,11 @@ rndr_highlight(buffer *ob, std::span<const uint8_t> content, const renderer_data
 	return true;
 }
 
-static bool
-rndr_quote(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::quote(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty())
 		return false;
 
@@ -195,24 +210,26 @@ rndr_quote(buffer *ob, std::span<const uint8_t> content, const renderer_data */*
 	return true;
 }
 
-static bool
-rndr_linebreak(buffer *ob, const renderer_data *data)
+bool
+html_renderer::line_break(buffer &out)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
-	buffer_puts(ob, USE_XHTML(state) ? "<br/>\n" : "<br>\n");
+	buffer *ob = &out;
+
+	buffer_puts(ob, xhtml() ? "<br/>\n" : "<br>\n");
 	return true;
 }
 
-static void
-rndr_header(buffer *ob, std::span<const uint8_t> content, int level, const renderer_data *data)
+void
+html_renderer::header(buffer &out, std::span<const uint8_t> content, int level)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+
 
 	if (ob->size())
 		buffer_putc(ob, '\n');
 
-	if (level <= state->toc_data.nesting_level)
-		buffer_printf(ob, "<h%d id=\"toc_%d\">", level, state->toc_data.header_count++);
+	if (level <= nesting_level_)
+		buffer_printf(ob, "<h%d id=\"toc_%d\">", level, header_count_++);
 	else
 		buffer_printf(ob, "<h%d>", level);
 
@@ -220,10 +237,11 @@ rndr_header(buffer *ob, std::span<const uint8_t> content, int level, const rende
 	buffer_printf(ob, "</h%d>\n", level);
 }
 
-static bool
-rndr_link(buffer *ob, std::span<const uint8_t> content, std::span<const uint8_t> link, std::span<const uint8_t> title, const renderer_data *data)
+bool
+html_renderer::link(buffer &out, std::span<const uint8_t> content, std::span<const uint8_t> link, std::span<const uint8_t> title)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+
 
 	HOEDOWN_BUFPUTSL(ob, "<a href=\"");
 
@@ -235,31 +253,33 @@ rndr_link(buffer *ob, std::span<const uint8_t> content, std::span<const uint8_t>
 		escape_html(ob, title.data(), title.size(), false);
 	}
 
-	if (state->link_attributes) {
-		buffer_putc(ob, '\"');
-		state->link_attributes(ob, link, data);
-		buffer_putc(ob, '>');
-	} else {
-		HOEDOWN_BUFPUTSL(ob, "\">");
-	}
+	buffer_putc(ob, '"');
+	link_attributes(*ob, link);
+	buffer_putc(ob, '>');
 
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
 	HOEDOWN_BUFPUTSL(ob, "</a>");
 	return true;
 }
 
-static void
-rndr_list(buffer *ob, std::span<const uint8_t> content, list_flags flags, const renderer_data */*data*/)
+void
+html_renderer::list(buffer &out, std::span<const uint8_t> content, list_flags flags)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	if (ob->size()) buffer_putc(ob, '\n');
 	buffer_put(ob, (const uint8_t *)(flags & HOEDOWN_LIST_ORDERED ? "<ol>\n" : "<ul>\n"), 5);
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
 	buffer_put(ob, (const uint8_t *)(flags & HOEDOWN_LIST_ORDERED ? "</ol>\n" : "</ul>\n"), 6);
 }
 
-static void
-rndr_listitem(buffer *ob, std::span<const uint8_t> content, list_flags /*flags*/, const renderer_data */*data*/)
+void
+html_renderer::list_item(buffer &out, std::span<const uint8_t> content, list_flags /*flags*/)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	HOEDOWN_BUFPUTSL(ob, "<li>");
 	if (!content.empty()) {
 		size_t size = content.size();
@@ -271,10 +291,12 @@ rndr_listitem(buffer *ob, std::span<const uint8_t> content, list_flags /*flags*/
 	HOEDOWN_BUFPUTSL(ob, "</li>\n");
 }
 
-static void
-rndr_paragraph(buffer *ob, std::span<const uint8_t> content, const renderer_data *data)
+void
+html_renderer::paragraph(buffer &out, std::span<const uint8_t> content)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	size_t i = 0;
 
 	if (ob->size()) buffer_putc(ob, '\n');
@@ -288,7 +310,7 @@ rndr_paragraph(buffer *ob, std::span<const uint8_t> content, const renderer_data
 		return;
 
 	HOEDOWN_BUFPUTSL(ob, "<p>");
-	if (state->flags & HOEDOWN_HTML_HARD_WRAP) {
+	if (flags_ & HOEDOWN_HTML_HARD_WRAP) {
 		size_t org;
 		while (i < content.size()) {
 			org = i;
@@ -305,7 +327,7 @@ rndr_paragraph(buffer *ob, std::span<const uint8_t> content, const renderer_data
 			if (i >= content.size() - 1)
 				break;
 
-			rndr_linebreak(ob, data);
+			line_break(out);
 			i++;
 		}
 	} else {
@@ -314,9 +336,12 @@ rndr_paragraph(buffer *ob, std::span<const uint8_t> content, const renderer_data
 	HOEDOWN_BUFPUTSL(ob, "</p>\n");
 }
 
-static void
-rndr_raw_block(buffer *ob, std::span<const uint8_t> text, const renderer_data */*data*/)
+void
+html_renderer::html_block(buffer &out, std::span<const uint8_t> text)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	size_t org, sz;
 
 	if (text.empty())
@@ -341,9 +366,11 @@ rndr_raw_block(buffer *ob, std::span<const uint8_t> text, const renderer_data */
 	buffer_putc(ob, '\n');
 }
 
-static bool
-rndr_triple_emphasis(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::triple_emphasis(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty()) return false;
 	HOEDOWN_BUFPUTSL(ob, "<strong><em>");
 	buffer_put(ob, content.data(), content.size());
@@ -351,18 +378,21 @@ rndr_triple_emphasis(buffer *ob, std::span<const uint8_t> content, const rendere
 	return true;
 }
 
-static void
-rndr_hrule(buffer *ob, const renderer_data *data)
+void
+html_renderer::rule(buffer &out)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	if (ob->size()) buffer_putc(ob, '\n');
-	buffer_puts(ob, USE_XHTML(state) ? "<hr/>\n" : "<hr>\n");
+	buffer_puts(ob, xhtml() ? "<hr/>\n" : "<hr>\n");
 }
 
-static bool
-rndr_image(buffer *ob, std::span<const uint8_t> link, std::span<const uint8_t> title, std::span<const uint8_t> alt, const renderer_data *data)
+bool
+html_renderer::image(buffer &out, std::span<const uint8_t> link, std::span<const uint8_t> title, std::span<const uint8_t> alt)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+
 	if (link.empty()) return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<img src=\"");
@@ -376,67 +406,83 @@ rndr_image(buffer *ob, std::span<const uint8_t> link, std::span<const uint8_t> t
 		HOEDOWN_BUFPUTSL(ob, "\" title=\"");
 		escape_html(ob, title.data(), title.size(), false); }
 
-	buffer_puts(ob, USE_XHTML(state) ? "\"/>" : "\">");
+	buffer_puts(ob, xhtml() ? "\"/>" : "\">");
 	return true;
 }
 
-static bool
-rndr_raw_html(buffer *ob, std::span<const uint8_t> text, const renderer_data *data)
+bool
+html_renderer::raw_html(buffer &out, std::span<const uint8_t> text)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+
 
 	/* ESCAPE overrides SKIP_HTML. It doesn't look to see if
 	 * there are any valid tags, just escapes all of them. */
-	if((state->flags & HOEDOWN_HTML_ESCAPE) != 0) {
+	if((flags_ & HOEDOWN_HTML_ESCAPE) != 0) {
 		escape_html(ob, text.data(), text.size(), false);
 		return true;
 	}
 
-	if ((state->flags & HOEDOWN_HTML_SKIP_HTML) != 0)
+	if ((flags_ & HOEDOWN_HTML_SKIP_HTML) != 0)
 		return true;
 
 	buffer_put(ob, text.data(), text.size());
 	return true;
 }
 
-static void
-rndr_table(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::table(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
     if (ob->size()) buffer_putc(ob, '\n');
     HOEDOWN_BUFPUTSL(ob, "<table>\n");
     buffer_put(ob, content.data(), content.size());
     HOEDOWN_BUFPUTSL(ob, "</table>\n");
 }
 
-static void
-rndr_table_header(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::table_header(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
     if (ob->size()) buffer_putc(ob, '\n');
     HOEDOWN_BUFPUTSL(ob, "<thead>\n");
     buffer_put(ob, content.data(), content.size());
     HOEDOWN_BUFPUTSL(ob, "</thead>\n");
 }
 
-static void
-rndr_table_body(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::table_body(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
     if (ob->size()) buffer_putc(ob, '\n');
     HOEDOWN_BUFPUTSL(ob, "<tbody>\n");
     buffer_put(ob, content.data(), content.size());
     HOEDOWN_BUFPUTSL(ob, "</tbody>\n");
 }
 
-static void
-rndr_tablerow(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::table_row(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	HOEDOWN_BUFPUTSL(ob, "<tr>\n");
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
 	HOEDOWN_BUFPUTSL(ob, "</tr>\n");
 }
 
-static void
-rndr_tablecell(buffer *ob, std::span<const uint8_t> content, table_flags flags, const renderer_data */*data*/)
+void
+html_renderer::table_cell(buffer &out, std::span<const uint8_t> content, table_flags flags)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	if (flags & HOEDOWN_TABLE_HEADER) {
 		HOEDOWN_BUFPUTSL(ob, "<th");
 	} else {
@@ -470,9 +516,11 @@ rndr_tablecell(buffer *ob, std::span<const uint8_t> content, table_flags flags, 
 	}
 }
 
-static bool
-rndr_superscript(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+bool
+html_renderer::superscript(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (content.empty()) return false;
 	HOEDOWN_BUFPUTSL(ob, "<sup>");
 	buffer_put(ob, content.data(), content.size());
@@ -480,21 +528,25 @@ rndr_superscript(buffer *ob, std::span<const uint8_t> content, const renderer_da
 	return true;
 }
 
-static void
-rndr_normal_text(buffer *ob, std::span<const uint8_t> content, const renderer_data */*data*/)
+void
+html_renderer::text(buffer &out, std::span<const uint8_t> content)
 {
+	buffer *ob = &out;
+
 	if (!content.empty())
 		escape_html(ob, content.data(), content.size(), false);
 }
 
-static void
-rndr_footnotes(buffer *ob, std::span<const uint8_t> content, const renderer_data *data)
+void
+html_renderer::footnotes(buffer &out, std::span<const uint8_t> content)
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 
 	if (ob->size()) buffer_putc(ob, '\n');
 	HOEDOWN_BUFPUTSL(ob, "<div class=\"footnotes\">\n");
-	buffer_puts(ob, USE_XHTML(state) ? "<hr/>\n" : "<hr>\n");
+	buffer_puts(ob, xhtml() ? "<hr/>\n" : "<hr>\n");
 	HOEDOWN_BUFPUTSL(ob, "<ol>\n");
 
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
@@ -502,9 +554,12 @@ rndr_footnotes(buffer *ob, std::span<const uint8_t> content, const renderer_data
 	HOEDOWN_BUFPUTSL(ob, "\n</ol>\n</div>\n");
 }
 
-static void
-rndr_footnote_def(buffer *ob, std::span<const uint8_t> content, unsigned int num, const renderer_data */*data*/)
+void
+html_renderer::footnote_definition(buffer &out, std::span<const uint8_t> content, unsigned int num)
 {
+	buffer *ob = &out;
+	if (!emit_blocks_) return;
+
 	size_t i = 0;
 	bool pfound = false;
 
@@ -532,213 +587,127 @@ rndr_footnote_def(buffer *ob, std::span<const uint8_t> content, unsigned int num
 	HOEDOWN_BUFPUTSL(ob, "</li>\n");
 }
 
-static bool
-rndr_footnote_ref(buffer *ob, unsigned int num, const renderer_data */*data*/)
+bool
+html_renderer::footnote_ref(buffer &out, unsigned int num)
 {
+	buffer *ob = &out;
+
 	buffer_printf(ob, "<sup id=\"fnref%d\"><a href=\"#fn%d\" rel=\"footnote\">%d</a></sup>", num, num, num);
 	return true;
 }
 
-static bool
-rndr_math(buffer *ob, std::span<const uint8_t> text, bool displaymode, const renderer_data */*data*/)
+bool
+html_renderer::math(buffer &out, std::span<const uint8_t> text, bool displaymode)
 {
+	buffer *ob = &out;
+
 	buffer_put(ob, (const uint8_t *)(displaymode ? "\\[" : "\\("), 2);
 	escape_html(ob, text.data(), text.size(), false);
 	buffer_put(ob, (const uint8_t *)(displaymode ? "\\]" : "\\)"), 2);
 	return true;
 }
 
-static void
-toc_header(buffer *ob, std::span<const uint8_t> content, int level, const renderer_data *data)
+
+syntax
+html_renderer::enabled() const
 {
-	html_renderer_state *state = static_cast<html_renderer_state *>(data->opaque);
+	syntax mask =
+		HOEDOWN_SYNTAX_EMPHASIS |
+		HOEDOWN_SYNTAX_DOUBLE_EMPHASIS |
+		HOEDOWN_SYNTAX_TRIPLE_EMPHASIS |
+		HOEDOWN_SYNTAX_UNDERLINE |
+		HOEDOWN_SYNTAX_CODESPAN |
+		HOEDOWN_SYNTAX_LINEBREAK |
+		HOEDOWN_SYNTAX_LINK |
+		HOEDOWN_SYNTAX_IMAGE |
+		HOEDOWN_SYNTAX_AUTOLINK |
+		HOEDOWN_SYNTAX_RAW_HTML |
+		HOEDOWN_SYNTAX_SUPERSCRIPT |
+		HOEDOWN_SYNTAX_MATH |
+		HOEDOWN_SYNTAX_FOOTNOTE_REF |
+		HOEDOWN_SYNTAX_FOOTNOTES |
+		HOEDOWN_SYNTAX_HTML_BLOCK;
 
-	if (level <= state->toc_data.nesting_level) {
-		/* set the level offset if this is the first header
-		 * we're parsing for the document */
-		if (state->toc_data.current_level == 0)
-			state->toc_data.level_offset = level - 1;
+	if ((flags_ & HOEDOWN_HTML_SKIP_HTML) || (flags_ & HOEDOWN_HTML_ESCAPE))
+		mask &= ~HOEDOWN_SYNTAX_HTML_BLOCK;
 
-		level -= state->toc_data.level_offset;
+	return mask;
+}
 
-		if (level > state->toc_data.current_level) {
-			while (level > state->toc_data.current_level) {
+html_renderer::html_renderer(html_flags flags, int nesting_level)
+	: flags_(flags), nesting_level_(nesting_level)
+{
+}
+
+syntax
+toc_renderer::enabled() const
+{
+	return HOEDOWN_SYNTAX_EMPHASIS |
+		HOEDOWN_SYNTAX_DOUBLE_EMPHASIS |
+		HOEDOWN_SYNTAX_TRIPLE_EMPHASIS |
+		HOEDOWN_SYNTAX_UNDERLINE |
+		HOEDOWN_SYNTAX_CODESPAN |
+		HOEDOWN_SYNTAX_LINK |
+		HOEDOWN_SYNTAX_SUPERSCRIPT;
+}
+
+toc_renderer::toc_renderer(int nesting_level)
+	: html_renderer(static_cast<html_flags>(0), nesting_level)
+{
+	emit_blocks_ = false;
+}
+
+void
+toc_renderer::header(buffer &out, std::span<const std::uint8_t> content, int level)
+{
+	buffer *ob = &out;
+
+	if (level <= nesting_level_) {
+		if (current_level_ == 0)
+			level_offset_ = level - 1;
+
+		level -= level_offset_;
+
+		if (level > current_level_) {
+			while (level > current_level_) {
 				HOEDOWN_BUFPUTSL(ob, "<ul>\n<li>\n");
-				state->toc_data.current_level++;
+				current_level_++;
 			}
-		} else if (level < state->toc_data.current_level) {
+		} else if (level < current_level_) {
 			HOEDOWN_BUFPUTSL(ob, "</li>\n");
-			while (level < state->toc_data.current_level) {
+			while (level < current_level_) {
 				HOEDOWN_BUFPUTSL(ob, "</ul>\n</li>\n");
-				state->toc_data.current_level--;
+				current_level_--;
 			}
-			HOEDOWN_BUFPUTSL(ob,"<li>\n");
+			HOEDOWN_BUFPUTSL(ob, "<li>\n");
 		} else {
-			HOEDOWN_BUFPUTSL(ob,"</li>\n<li>\n");
+			HOEDOWN_BUFPUTSL(ob, "</li>\n<li>\n");
 		}
 
-		buffer_printf(ob, "<a href=\"#toc_%d\">", state->toc_data.header_count++);
+		buffer_printf(ob, "<a href=\"#toc_%d\">", header_count_++);
 		if (!content.empty()) buffer_put(ob, content.data(), content.size());
 		HOEDOWN_BUFPUTSL(ob, "</a>\n");
 	}
 }
 
-static bool
-toc_link(buffer *ob, std::span<const uint8_t> content, std::span<const uint8_t> /*link*/, std::span<const uint8_t> /*title*/, const renderer_data */*data*/)
+bool
+toc_renderer::link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> /*url*/, std::span<const std::uint8_t> /*title*/)
 {
-	if (!content.empty()) buffer_put(ob, content.data(), content.size());
+	if (!content.empty()) buffer_put(&out, content.data(), content.size());
 	return true;
 }
 
-static void
-toc_finalize(buffer *ob, bool inline_render, const renderer_data *data)
+void
+toc_renderer::document_footer(buffer &out)
 {
-	html_renderer_state *state;
+	buffer *ob = &out;
 
-	if (inline_render)
-		return;
-
-	state = static_cast<html_renderer_state *>(data->opaque);
-
-	while (state->toc_data.current_level > 0) {
+	while (current_level_ > 0) {
 		HOEDOWN_BUFPUTSL(ob, "</li>\n</ul>\n");
-		state->toc_data.current_level--;
+		current_level_--;
 	}
 
-	state->toc_data.header_count = 0;
-}
-
-renderer *
-html_toc_renderer_new(int nesting_level)
-{
-	static const renderer cb_default = {
-		NULL,
-
-		NULL,
-		NULL,
-		toc_header,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-		NULL,
-
-		NULL,
-		rndr_codespan,
-		rndr_double_emphasis,
-		rndr_emphasis,
-		rndr_underline,
-		rndr_highlight,
-		rndr_quote,
-		NULL,
-		NULL,
-		toc_link,
-		rndr_triple_emphasis,
-		rndr_strikethrough,
-		rndr_superscript,
-		NULL,
-		NULL,
-		NULL,
-
-		NULL,
-		rndr_normal_text,
-
-		NULL,
-		toc_finalize
-	};
-
-	html_renderer_state *state;
-	renderer *renderer;
-
-	/* Prepare the state pointer */
-	state = new html_renderer_state{};
-
-	state->toc_data.nesting_level = nesting_level;
-
-	/* Prepare the renderer */
-	renderer = new hoedown::renderer(cb_default);
-
-	renderer->opaque = state;
-	return renderer;
-}
-
-renderer *
-html_renderer_new(html_flags render_flags, int nesting_level)
-{
-	static const renderer cb_default = {
-		NULL,
-
-		rndr_blockcode,
-		rndr_blockquote,
-		rndr_header,
-		rndr_hrule,
-		rndr_list,
-		rndr_listitem,
-		rndr_paragraph,
-		rndr_table,
-		rndr_table_header,
-		rndr_table_body,
-		rndr_tablerow,
-		rndr_tablecell,
-		rndr_footnotes,
-		rndr_footnote_def,
-		rndr_raw_block,
-
-		rndr_autolink,
-		rndr_codespan,
-		rndr_double_emphasis,
-		rndr_emphasis,
-		rndr_underline,
-		rndr_highlight,
-		rndr_quote,
-		rndr_image,
-		rndr_linebreak,
-		rndr_link,
-		rndr_triple_emphasis,
-		rndr_strikethrough,
-		rndr_superscript,
-		rndr_footnote_ref,
-		rndr_math,
-		rndr_raw_html,
-
-		NULL,
-		rndr_normal_text,
-
-		NULL,
-		NULL
-	};
-
-	html_renderer_state *state;
-	renderer *renderer;
-
-	/* Prepare the state pointer */
-	state = new html_renderer_state{};
-
-	state->flags = render_flags;
-	state->toc_data.nesting_level = nesting_level;
-
-	/* Prepare the renderer */
-	renderer = new hoedown::renderer(cb_default);
-
-	if (render_flags & HOEDOWN_HTML_SKIP_HTML || render_flags & HOEDOWN_HTML_ESCAPE)
-		renderer->blockhtml = NULL;
-
-	renderer->opaque = state;
-	return renderer;
-}
-
-void
-html_renderer_free(renderer *renderer)
-{
-	delete static_cast<html_renderer_state *>(renderer->opaque);
-	delete renderer;
+	header_count_ = 0;
 }
 
 } // namespace hoedown

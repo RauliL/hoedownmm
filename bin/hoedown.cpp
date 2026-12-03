@@ -367,8 +367,7 @@ main(int argc, char **argv)
 	clock_t t1, t2;
 	FILE *file = stdin;
 	buffer *ib, *ob;
-	void (*renderer_free)(renderer *) = NULL;
-	renderer *renderer = NULL;
+	std::unique_ptr<renderer> renderer;
 	document *document;
 
 	/* Parse options */
@@ -410,18 +409,16 @@ main(int argc, char **argv)
 	/* Create the renderer */
 	switch (data.renderer) {
 		case RENDERER_HTML:
-			renderer = html_renderer_new(data.render_flags, data.toc_level);
-			renderer_free = html_renderer_free;
+			renderer = std::make_unique<html_renderer>(data.render_flags, data.toc_level);
 			break;
 		case RENDERER_HTML_TOC:
-			renderer = html_toc_renderer_new(data.toc_level);
-			renderer_free = html_renderer_free;
+			renderer = std::make_unique<toc_renderer>(data.toc_level);
 			break;
 	};
 
 	/* Perform Markdown rendering */
 	ob = buffer_new(data.ounit);
-	document = document_new(renderer, data.extension_flags, data.max_nesting);
+	document = document_new(std::move(renderer), data.extension_flags, data.max_nesting);
 
 	t1 = clock();
 	document_render(document, ob, ib->data(), ib->size());
@@ -430,7 +427,6 @@ main(int argc, char **argv)
 	/* Cleanup */
 	buffer_free(ib);
 	document_free(document);
-	renderer_free(renderer);
 
 	/* Write the result to stdout */
 	(void)fwrite(ob->data(), 1, ob->size(), stdout);
