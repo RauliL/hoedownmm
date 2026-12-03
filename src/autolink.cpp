@@ -1,9 +1,9 @@
-#include "autolink.h"
+#include "autolink.hpp"
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <ctype.h>
+#include <cstring>
+#include <cstdlib>
+#include <cstdio>
+#include <cctype>
 
 #ifndef _MSC_VER
 #include <strings.h>

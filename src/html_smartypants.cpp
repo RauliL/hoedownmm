@@ -1,9 +1,9 @@
-#include "html.h"
+#include "html.hpp"
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <ctype.h>
+#include <cstring>
+#include <cstdlib>
+#include <cstdio>
+#include <cctype>
 
 #ifdef _MSC_VER
 #define snprintf _snprintf

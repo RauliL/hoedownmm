@@ -1,14 +1,9 @@
-/* html.h - HTML renderer and utilities */
+/* html.hpp - HTML renderer and utilities */
 
-#ifndef HOEDOWN_HTML_H
-#define HOEDOWN_HTML_H
+#pragma once
 
-#include "document.h"
-#include "buffer.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "document.hpp"
+#include "buffer.hpp"
 
 
 /*************
@@ -77,9 +72,6 @@ hoedown_renderer *hoedown_html_toc_renderer_new(
 void hoedown_html_renderer_free(hoedown_renderer *renderer);
 
 
-#ifdef __cplusplus
-}
-
 // int and unsigned overloads are both required. An int parameter is not
 // selected for an unsigned operand, and unsigned is not selected for an int literal.
 #define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
@@ -113,6 +105,3 @@ void hoedown_html_renderer_free(hoedown_renderer *renderer);
 
 HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_html_flags)
 #undef HOEDOWN_DEFINE_FLAG_OPERATORS
-#endif
-
-#endif /** HOEDOWN_HTML_H **/

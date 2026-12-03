@@ -1,9 +1,9 @@
-#include "buffer.h"
+#include "buffer.hpp"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <assert.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cassert>
 
 void *
 hoedown_malloc(size_t size)

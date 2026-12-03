@@ -1,17 +1,12 @@
-/* buffer.h - simple, fast buffers */
+/* buffer.hpp - simple, fast buffers */
 
-#ifndef HOEDOWN_BUFFER_H
-#define HOEDOWN_BUFFER_H
+#pragma once
 
-#include <stdio.h>
-#include <stddef.h>
-#include <stdarg.h>
-#include <stdint.h>
-#include <stdlib.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include <cstdio>
+#include <cstddef>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdlib>
 
 #if defined(_MSC_VER)
 #define __attribute__(x)
@@ -125,10 +120,3 @@ void hoedown_buffer_free(hoedown_buffer *buf);
 /* HOEDOWN_BUFEQSL: optimized hoedown_buffer_eqs of a string literal */
 #define HOEDOWN_BUFEQSL(output, literal) \
 	hoedown_buffer_eq(output, (const uint8_t *)literal, sizeof(literal) - 1)
-
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif /** HOEDOWN_BUFFER_H **/

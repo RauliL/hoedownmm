@@ -1,8 +1,8 @@
-#include "escape.h"
+#include "escape.hpp"
 
-#include <assert.h>
-#include <stdio.h>
-#include <string.h>
+#include <cassert>
+#include <cstdio>
+#include <cstring>
 
 
 #define likely(x)       __builtin_expect((x),1)

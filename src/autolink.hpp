@@ -1,13 +1,8 @@
-/* autolink.h - versatile autolinker */
+/* autolink.hpp - versatile autolinker */
 
-#ifndef HOEDOWN_AUTOLINK_H
-#define HOEDOWN_AUTOLINK_H
+#pragma once
 
-#include "buffer.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "buffer.hpp"
 
 
 /*************
@@ -38,9 +33,6 @@ size_t hoedown_autolink__email(size_t *rewind_p, hoedown_buffer *link,
 size_t hoedown_autolink__url(size_t *rewind_p, hoedown_buffer *link,
 	uint8_t *data, size_t offset, size_t size, hoedown_autolink_flags flags);
 
-
-#ifdef __cplusplus
-}
 
 // int and unsigned overloads are both required. An int parameter is not
 // selected for an unsigned operand, and unsigned is not selected for an int literal.
@@ -75,6 +67,3 @@ size_t hoedown_autolink__url(size_t *rewind_p, hoedown_buffer *link,
 
 HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_autolink_flags)
 #undef HOEDOWN_DEFINE_FLAG_OPERATORS
-#endif
-
-#endif /** HOEDOWN_AUTOLINK_H **/

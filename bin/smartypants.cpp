@@ -1,7 +1,7 @@
-#include "html.h"
+#include "html.hpp"
 
-#include "common.h"
-/*#include <time.h>*/
+#include "common.hpp"
+/*#include <ctime>*/
 
 
 /* FEATURES INFO / DEFAULTS */

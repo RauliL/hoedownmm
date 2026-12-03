@@ -1,13 +1,8 @@
-/* stack.h - simple stacking */
+/* stack.hpp - simple stacking */
 
-#ifndef HOEDOWN_STACK_H
-#define HOEDOWN_STACK_H
+#pragma once
 
-#include <stddef.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include <cstddef>
 
 
 /*********
@@ -43,10 +38,3 @@ void *hoedown_stack_pop(hoedown_stack *st);
 
 /* hoedown_stack_top: retrieve the item at the top of the stack */
 void *hoedown_stack_top(const hoedown_stack *st);
-
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif /** HOEDOWN_STACK_H **/

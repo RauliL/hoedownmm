@@ -1,14 +1,9 @@
-/* document.h - generic markdown parser */
+/* document.hpp - generic markdown parser */
 
-#ifndef HOEDOWN_DOCUMENT_H
-#define HOEDOWN_DOCUMENT_H
+#pragma once
 
-#include "buffer.h"
-#include "autolink.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "buffer.hpp"
+#include "autolink.hpp"
 
 
 /*************
@@ -165,9 +160,6 @@ void hoedown_document_render_inline(hoedown_document *doc, hoedown_buffer *ob, c
 void hoedown_document_free(hoedown_document *doc);
 
 
-#ifdef __cplusplus
-}
-
 // int and unsigned overloads are both required. An int parameter is not
 // selected for an unsigned operand, and unsigned is not selected for an int literal.
 #define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
@@ -203,6 +195,3 @@ HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_extensions)
 HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_list_flags)
 HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_table_flags)
 #undef HOEDOWN_DEFINE_FLAG_OPERATORS
-#endif
-
-#endif /** HOEDOWN_DOCUMENT_H **/

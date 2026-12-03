@@ -1,11 +1,11 @@
-#include "document.h"
+#include "document.hpp"
 
-#include <assert.h>
-#include <string.h>
-#include <ctype.h>
-#include <stdio.h>
+#include <cassert>
+#include <cstring>
+#include <cctype>
+#include <cstdio>
 
-#include "stack.h"
+#include "stack.hpp"
 
 #ifndef _MSC_VER
 #include <strings.h>

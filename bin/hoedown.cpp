@@ -1,8 +1,8 @@
-#include "document.h"
-#include "html.h"
+#include "document.hpp"
+#include "html.hpp"
 
-#include "common.h"
-#include <time.h>
+#include "common.hpp"
+#include <ctime>
 
 
 /* FEATURES INFO / DEFAULTS */

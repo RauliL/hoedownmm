@@ -1,9 +1,9 @@
-#include "version.h"
+#include "version.hpp"
 
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #define str(x) __str(x)
 #define __str(x) #x

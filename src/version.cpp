@@ -1,4 +1,4 @@
-#include "version.h"
+#include "version.hpp"
 
 void
 hoedown_version(int *major, int *minor, int *revision)

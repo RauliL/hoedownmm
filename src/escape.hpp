@@ -1,13 +1,8 @@
-/* escape.h - escape utilities */
+/* escape.hpp - escape utilities */
 
-#ifndef HOEDOWN_ESCAPE_H
-#define HOEDOWN_ESCAPE_H
+#pragma once
 
-#include "buffer.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "buffer.hpp"
 
 
 /*************
@@ -19,10 +14,3 @@ void hoedown_escape_href(hoedown_buffer *ob, const uint8_t *data, size_t size);
 
 /* hoedown_escape_html: escape HTML */
 void hoedown_escape_html(hoedown_buffer *ob, const uint8_t *data, size_t size, int secure);
-
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif /** HOEDOWN_ESCAPE_H **/
