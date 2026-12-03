@@ -13,7 +13,7 @@ hoedown_html_tag
 hoedown_html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 {
 	size_t i;
-	int closed = 0;
+	bool closed = false;
 
 	if (size < 3 || data[0] != '<')
 		return HOEDOWN_HTML_TAG_NONE;
@@ -21,7 +21,7 @@ hoedown_html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 	i = 1;
 
 	if (data[i] == '/') {
-		closed = 1;
+		closed = true;
 		i++;
 	}
 
@@ -44,7 +44,7 @@ hoedown_html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 
 static void escape_html(hoedown_buffer *ob, const uint8_t *source, size_t length)
 {
-	hoedown_escape_html(ob, source, length, 0);
+	hoedown_escape_html(ob, source, length, false);
 }
 
 static void escape_href(hoedown_buffer *ob, const uint8_t *source, size_t length)
@@ -55,13 +55,13 @@ static void escape_href(hoedown_buffer *ob, const uint8_t *source, size_t length
 /********************
  * GENERIC RENDERER *
  ********************/
-static int
+static bool
 rndr_autolink(hoedown_buffer *ob, const hoedown_buffer *link, hoedown_autolink_type type, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state = static_cast<hoedown_html_renderer_state *>(data->opaque);
 
 	if (!link || !link->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<a href=\"");
 	if (type == HOEDOWN_AUTOLINK_EMAIL)
@@ -89,7 +89,7 @@ rndr_autolink(hoedown_buffer *ob, const hoedown_buffer *link, hoedown_autolink_t
 
 	HOEDOWN_BUFPUTSL(ob, "</a>");
 
-	return 1;
+	return true;
 }
 
 static void
@@ -120,95 +120,95 @@ rndr_blockquote(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown
 	HOEDOWN_BUFPUTSL(ob, "</blockquote>\n");
 }
 
-static int
+static bool
 rndr_codespan(hoedown_buffer *ob, const hoedown_buffer *text, const hoedown_renderer_data */*data*/)
 {
 	HOEDOWN_BUFPUTSL(ob, "<code>");
 	if (text) escape_html(ob, text->data, text->size);
 	HOEDOWN_BUFPUTSL(ob, "</code>");
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_strikethrough(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
 	if (!content || !content->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<del>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</del>");
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_double_emphasis(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
 	if (!content || !content->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<strong>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</strong>");
 
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_emphasis(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
-	if (!content || !content->size) return 0;
+	if (!content || !content->size) return false;
 	HOEDOWN_BUFPUTSL(ob, "<em>");
 	if (content) hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</em>");
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_underline(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
 	if (!content || !content->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<u>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</u>");
 
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_highlight(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
 	if (!content || !content->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<mark>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</mark>");
 
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_quote(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
 	if (!content || !content->size)
-		return 0;
+		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<q>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</q>");
 
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_linebreak(hoedown_buffer *ob, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state = static_cast<hoedown_html_renderer_state *>(data->opaque);
 	hoedown_buffer_puts(ob, USE_XHTML(state) ? "<br/>\n" : "<br>\n");
-	return 1;
+	return true;
 }
 
 static void
@@ -228,7 +228,7 @@ rndr_header(hoedown_buffer *ob, const hoedown_buffer *content, int level, const 
 	hoedown_buffer_printf(ob, "</h%d>\n", level);
 }
 
-static int
+static bool
 rndr_link(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_buffer *link, const hoedown_buffer *title, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state = static_cast<hoedown_html_renderer_state *>(data->opaque);
@@ -253,7 +253,7 @@ rndr_link(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_buffe
 
 	if (content && content->size) hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</a>");
-	return 1;
+	return true;
 }
 
 static void
@@ -349,14 +349,14 @@ rndr_raw_block(hoedown_buffer *ob, const hoedown_buffer *text, const hoedown_ren
 	hoedown_buffer_putc(ob, '\n');
 }
 
-static int
+static bool
 rndr_triple_emphasis(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
-	if (!content || !content->size) return 0;
+	if (!content || !content->size) return false;
 	HOEDOWN_BUFPUTSL(ob, "<strong><em>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</em></strong>");
-	return 1;
+	return true;
 }
 
 static void
@@ -367,11 +367,11 @@ rndr_hrule(hoedown_buffer *ob, const hoedown_renderer_data *data)
 	hoedown_buffer_puts(ob, USE_XHTML(state) ? "<hr/>\n" : "<hr>\n");
 }
 
-static int
+static bool
 rndr_image(hoedown_buffer *ob, const hoedown_buffer *link, const hoedown_buffer *title, const hoedown_buffer *alt, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state = static_cast<hoedown_html_renderer_state *>(data->opaque);
-	if (!link || !link->size) return 0;
+	if (!link || !link->size) return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<img src=\"");
 	escape_href(ob, link->data, link->size);
@@ -385,10 +385,10 @@ rndr_image(hoedown_buffer *ob, const hoedown_buffer *link, const hoedown_buffer 
 		escape_html(ob, title->data, title->size); }
 
 	hoedown_buffer_puts(ob, USE_XHTML(state) ? "\"/>" : "\">");
-	return 1;
+	return true;
 }
 
-static int
+static bool
 rndr_raw_html(hoedown_buffer *ob, const hoedown_buffer *text, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state = static_cast<hoedown_html_renderer_state *>(data->opaque);
@@ -397,14 +397,14 @@ rndr_raw_html(hoedown_buffer *ob, const hoedown_buffer *text, const hoedown_rend
 	 * there are any valid tags, just escapes all of them. */
 	if((state->flags & HOEDOWN_HTML_ESCAPE) != 0) {
 		escape_html(ob, text->data, text->size);
-		return 1;
+		return true;
 	}
 
 	if ((state->flags & HOEDOWN_HTML_SKIP_HTML) != 0)
-		return 1;
+		return true;
 
 	hoedown_buffer_put(ob, text->data, text->size);
-	return 1;
+	return true;
 }
 
 static void
@@ -478,14 +478,14 @@ rndr_tablecell(hoedown_buffer *ob, const hoedown_buffer *content, hoedown_table_
 	}
 }
 
-static int
+static bool
 rndr_superscript(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_renderer_data */*data*/)
 {
-	if (!content || !content->size) return 0;
+	if (!content || !content->size) return false;
 	HOEDOWN_BUFPUTSL(ob, "<sup>");
 	hoedown_buffer_put(ob, content->data, content->size);
 	HOEDOWN_BUFPUTSL(ob, "</sup>");
-	return 1;
+	return true;
 }
 
 static void
@@ -514,7 +514,7 @@ static void
 rndr_footnote_def(hoedown_buffer *ob, const hoedown_buffer *content, unsigned int num, const hoedown_renderer_data */*data*/)
 {
 	size_t i = 0;
-	int pfound = 0;
+	bool pfound = false;
 
 	/* insert anchor at the end of first paragraph block */
 	if (content) {
@@ -524,7 +524,7 @@ rndr_footnote_def(hoedown_buffer *ob, const hoedown_buffer *content, unsigned in
 			if (content->data[i++] != 'p' && content->data[i] != 'P') continue;
 			if (content->data[i] != '>') continue;
 			i -= 3;
-			pfound = 1;
+			pfound = true;
 			break;
 		}
 	}
@@ -540,20 +540,20 @@ rndr_footnote_def(hoedown_buffer *ob, const hoedown_buffer *content, unsigned in
 	HOEDOWN_BUFPUTSL(ob, "</li>\n");
 }
 
-static int
+static bool
 rndr_footnote_ref(hoedown_buffer *ob, unsigned int num, const hoedown_renderer_data */*data*/)
 {
 	hoedown_buffer_printf(ob, "<sup id=\"fnref%d\"><a href=\"#fn%d\" rel=\"footnote\">%d</a></sup>", num, num, num);
-	return 1;
+	return true;
 }
 
-static int
-rndr_math(hoedown_buffer *ob, const hoedown_buffer *text, int displaymode, const hoedown_renderer_data */*data*/)
+static bool
+rndr_math(hoedown_buffer *ob, const hoedown_buffer *text, bool displaymode, const hoedown_renderer_data */*data*/)
 {
 	hoedown_buffer_put(ob, (const uint8_t *)(displaymode ? "\\[" : "\\("), 2);
 	escape_html(ob, text->data, text->size);
 	hoedown_buffer_put(ob, (const uint8_t *)(displaymode ? "\\]" : "\\)"), 2);
-	return 1;
+	return true;
 }
 
 static void
@@ -591,15 +591,15 @@ toc_header(hoedown_buffer *ob, const hoedown_buffer *content, int level, const h
 	}
 }
 
-static int
+static bool
 toc_link(hoedown_buffer *ob, const hoedown_buffer *content, const hoedown_buffer */*link*/, const hoedown_buffer */*title*/, const hoedown_renderer_data */*data*/)
 {
 	if (content && content->size) hoedown_buffer_put(ob, content->data, content->size);
-	return 1;
+	return true;
 }
 
 static void
-toc_finalize(hoedown_buffer *ob, int inline_render, const hoedown_renderer_data *data)
+toc_finalize(hoedown_buffer *ob, bool inline_render, const hoedown_renderer_data *data)
 {
 	hoedown_html_renderer_state *state;
 

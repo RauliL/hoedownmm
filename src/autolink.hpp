@@ -19,7 +19,7 @@ typedef enum hoedown_autolink_flags {
  *************/
 
 /* hoedown_autolink_is_safe: verify that a URL has a safe protocol */
-int hoedown_autolink_is_safe(const uint8_t *data, size_t size);
+bool hoedown_autolink_is_safe(const uint8_t *data, size_t size);
 
 /* hoedown_autolink__www: search for the next www link in data */
 size_t hoedown_autolink__www(size_t *rewind_p, hoedown_buffer *link,

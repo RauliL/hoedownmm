@@ -11,7 +11,7 @@
 #define strncasecmp	_strnicmp
 #endif
 
-int
+bool
 hoedown_autolink_is_safe(const uint8_t *data, size_t size)
 {
 	static const size_t valid_uris_count = 6;
@@ -27,10 +27,10 @@ hoedown_autolink_is_safe(const uint8_t *data, size_t size)
 		if (size > len &&
 			strncasecmp((char *)data, valid_uris[i], len) == 0 &&
 			isalnum(data[len]))
-			return 1;
+			return true;
 	}
 
-	return 0;
+	return false;
 }
 
 static size_t
@@ -118,7 +118,7 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 }
 
 static size_t
-check_domain(uint8_t *data, size_t size, int allow_short)
+check_domain(uint8_t *data, size_t size, bool allow_short)
 {
 	size_t i, np = 0;
 
@@ -160,7 +160,7 @@ hoedown_autolink__www(
 	if (size < 4 || memcmp(data, "www.", strlen("www.")) != 0)
 		return 0;
 
-	link_end = check_domain(data, size, 0);
+	link_end = check_domain(data, size, false);
 
 	if (link_end == 0)
 		return 0;

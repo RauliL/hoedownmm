@@ -10,7 +10,7 @@
 
 #define count_of(arr) (sizeof(arr)/sizeof(0[arr]))
 
-int
+bool
 parseint(const char *string, long *result)
 {
 	char *end;
@@ -51,7 +51,7 @@ parse_options(
 	int argc, char **argv,
 	int(*parse_short_option)(char opt, char *next, void *opaque),
 	int(*parse_long_option)(char *opt, char *next, void *opaque),
-	int(*parse_argument)(int argn, char *arg, int is_forced, void *opaque),
+	int(*parse_argument)(int argn, char *arg, bool is_forced, void *opaque),
 	void *opaque)
 {
 	int result;

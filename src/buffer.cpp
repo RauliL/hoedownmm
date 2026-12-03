@@ -146,7 +146,7 @@ hoedown_buffer_putc(hoedown_buffer *buf, uint8_t c)
 	buf->size += 1;
 }
 
-int
+bool
 hoedown_buffer_putf(hoedown_buffer *buf, FILE *file)
 {
 	assert(buf && buf->unit);
@@ -177,14 +177,14 @@ hoedown_buffer_sets(hoedown_buffer *buf, const char *str)
 	hoedown_buffer_set(buf, (const uint8_t *)str, strlen(str));
 }
 
-int
+bool
 hoedown_buffer_eq(const hoedown_buffer *buf, const uint8_t *data, size_t size)
 {
 	if (buf->size != size) return 0;
 	return memcmp(buf->data, data, size) == 0;
 }
 
-int
+bool
 hoedown_buffer_eqs(const hoedown_buffer *buf, const char *str)
 {
 	return hoedown_buffer_eq(buf, (const uint8_t *)str, strlen(str));

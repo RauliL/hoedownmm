@@ -40,7 +40,7 @@ struct link_ref {
 struct footnote_ref {
 	unsigned int id;
 
-	int is_used;
+	bool is_used;
 	unsigned int num;
 
 	hoedown_buffer *contents;
@@ -128,7 +128,7 @@ struct hoedown_document {
 	hoedown_stack work_bufs[2];
 	hoedown_extensions ext_flags;
 	size_t max_nesting;
-	int in_link_body;
+	bool in_link_body;
 };
 
 /***************************
@@ -253,12 +253,12 @@ create_footnote_ref(struct footnote_list */*list*/, const uint8_t *name, size_t 
 	return ref;
 }
 
-static int
+static bool
 add_footnote_ref(struct footnote_list *list, struct footnote_ref *ref)
 {
 	struct footnote_item *item = static_cast<struct footnote_item *>(hoedown_calloc(1, sizeof(struct footnote_item)));
 	if (!item)
-		return 0;
+		return false;
 	item->ref = ref;
 
 	if (list->head == NULL) {
@@ -269,7 +269,7 @@ add_footnote_ref(struct footnote_list *list, struct footnote_ref *ref)
 	}
 	list->count++;
 
-	return 1;
+	return true;
 }
 
 static struct footnote_ref *
@@ -297,7 +297,7 @@ free_footnote_ref(struct footnote_ref *ref)
 }
 
 static void
-free_footnote_list(struct footnote_list *list, int free_refs)
+free_footnote_list(struct footnote_list *list, bool free_refs)
 {
 	struct footnote_item *item = list->head;
 	struct footnote_item *next;
@@ -323,14 +323,14 @@ free_footnote_list(struct footnote_list *list, int free_refs)
  * should instead extract an Unicode codepoint from
  * this character and check for space properties.
  */
-static int
+static bool
 _isspace(int c)
 {
 	return c == ' ' || c == '\n';
 }
 
 /* is_empty_all: verify that all the data is spacing */
-static int
+static bool
 is_empty_all(const uint8_t *data, size_t size)
 {
 	size_t i = 0;
@@ -512,7 +512,7 @@ parse_inline(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t si
 }
 
 /* is_escaped • returns whether special char at data[loc] is escaped by '\\' */
-static int
+static bool
 is_escaped(uint8_t *data, size_t loc)
 {
 	size_t i = loc;
@@ -733,7 +733,7 @@ parse_emph3(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t siz
 
 /* parse_math • parses a math span until the given ending delimiter */
 static size_t
-parse_math(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size, const char *end, size_t delimsz, int displaymode)
+parse_math(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size, const char *end, size_t delimsz, bool displaymode)
 {
 	hoedown_buffer text = { NULL, 0, 0, 0, NULL, NULL, NULL };
 	size_t i = delimsz;
@@ -992,7 +992,7 @@ char_langle_tag(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t
 	hoedown_buffer work = { NULL, 0, 0, 0, NULL, NULL, NULL };
 	hoedown_autolink_type altype = HOEDOWN_AUTOLINK_NONE;
 	size_t end = tag_length(data, size, &altype);
-	int ret = 0;
+	bool ret = false;
 
 	work.data = data;
 	work.size = end;
@@ -1113,15 +1113,16 @@ char_image(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offs
 static size_t
 char_link(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
 {
-	int is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
-	int is_footnote = (doc->ext_flags & HOEDOWN_EXT_FOOTNOTES && data[1] == '^');
+	bool is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
+	bool is_footnote = (doc->ext_flags & HOEDOWN_EXT_FOOTNOTES && data[1] == '^');
 	size_t i = 1, txt_e, link_b = 0, link_e = 0, title_b = 0, title_e = 0;
 	hoedown_buffer *content = NULL;
 	hoedown_buffer *link = NULL;
 	hoedown_buffer *title = NULL;
 	hoedown_buffer *u_link = NULL;
 	size_t org_work_size = doc->work_bufs[BUFFER_SPAN].size;
-	int ret = 0, in_title = 0, qtype = 0;
+	bool ret = false, in_title = false;
+	int qtype = 0;
 
 	/* checking whether the correct renderer exists */
 	if ((is_footnote && !doc->md.footnote_ref) || (is_img && !doc->md.image)
@@ -1152,7 +1153,7 @@ char_link(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offse
 		if (fr && !fr->is_used) {
 			if(!add_footnote_ref(&doc->footnotes_used, fr))
 				goto cleanup;
-			fr->is_used = 1;
+			fr->is_used = true;
 			fr->num = doc->footnotes_used.count;
 
 			/* render */
@@ -1204,13 +1205,13 @@ char_link(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offse
 		/* looking for title end if present */
 		if (data[i] == '\'' || data[i] == '"') {
 			qtype = data[i];
-			in_title = 1;
+			in_title = true;
 			i++;
 			title_b = i;
 
 			while (i < size) {
 				if (data[i] == '\\') i += 2;
-				else if (data[i] == qtype) {in_title = 0; i++;}
+				else if (data[i] == qtype) {in_title = false; i++;}
 				else if ((data[i] == ')') && !in_title) break;
 				else i++;
 			}
@@ -1310,9 +1311,9 @@ char_link(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offse
 		} else {
 			/* disable autolinking when parsing inline the
 			 * content of a link */
-			doc->in_link_body = 1;
+			doc->in_link_body = true;
 			parse_inline(content, doc, data + 1, txt_e - 1);
-			doc->in_link_body = 0;
+			doc->in_link_body = false;
 		}
 	}
 
@@ -1375,11 +1376,11 @@ char_math(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offse
 {
 	/* double dollar */
 	if (size > 1 && data[1] == '$')
-		return parse_math(ob, doc, data, offset, size, "$$", 2, 1);
+		return parse_math(ob, doc, data, offset, size, "$$", 2, true);
 
 	/* single dollar allowed only with MATH_EXPLICIT flag */
 	if (doc->ext_flags & HOEDOWN_EXT_MATH_EXPLICIT)
-		return parse_math(ob, doc, data, offset, size, "$", 1, 0);
+		return parse_math(ob, doc, data, offset, size, "$", 1, false);
 
 	return 0;
 }
@@ -1402,7 +1403,7 @@ is_empty(const uint8_t *data, size_t size)
 }
 
 /* is_hrule • returns whether a line is a horizontal rule */
-static int
+static bool
 is_hrule(uint8_t *data, size_t size)
 {
 	size_t i = 0, n = 0;
@@ -1496,7 +1497,7 @@ parse_codefence(uint8_t *data, size_t size, hoedown_buffer *lang, size_t *width,
 }
 
 /* is_atxheader • returns whether the line is a hash-prefixed header */
-static int
+static bool
 is_atxheader(hoedown_document *doc, uint8_t *data, size_t size)
 {
 	if (data[0] != '#')
@@ -1674,7 +1675,7 @@ parse_blockquote(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_
 }
 
 static size_t
-parse_htmlblock(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t size, int do_render);
+parse_htmlblock(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t size, bool do_render);
 
 /* parse_blockquote • handles parsing of a regular paragraph */
 static size_t
@@ -1847,7 +1848,7 @@ parse_listitem(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t 
 {
 	hoedown_buffer *work = 0, *inter = 0;
 	size_t beg = 0, end, pre, sublist = 0, orgpre = 0, i;
-	int in_empty = 0, has_inside_empty = 0, in_fence = 0;
+	bool in_empty = false, has_inside_empty = false, in_fence = false;
 
 	/* keeping track of the first indentation prefix */
 	while (orgpre < 3 && orgpre < size && data[orgpre] == ' ')
@@ -1884,7 +1885,7 @@ parse_listitem(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t 
 
 		/* process an empty line */
 		if (is_empty(data + beg, end - beg)) {
-			in_empty = 1;
+			in_empty = true;
 			beg = end;
 			continue;
 		}
@@ -1911,7 +1912,7 @@ parse_listitem(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t 
 		/* checking for a new item */
 		if ((has_next_uli && !is_hrule(data + beg + i, end - beg - i)) || has_next_oli) {
 			if (in_empty)
-				has_inside_empty = 1;
+				has_inside_empty = true;
 
 			/* the following item must have the same (or less) indentation */
 			if (pre <= orgpre) {
@@ -1937,8 +1938,8 @@ parse_listitem(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t 
 
 		if (in_empty) {
 			hoedown_buffer_putc(work, '\n');
-			has_inside_empty = 1;
-			in_empty = 0;
+			has_inside_empty = true;
+			in_empty = false;
 		}
 
 		/* adding the line without prefix into the working buffer */
@@ -2154,7 +2155,7 @@ htmlblock_find_end_strict(
 
 /* parse_htmlblock • parsing of inline HTML block */
 static size_t
-parse_htmlblock(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t size, int do_render)
+parse_htmlblock(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t size, bool do_render)
 {
 	hoedown_buffer work = { NULL, 0, 0, 0, NULL, NULL, NULL };
 	size_t i, j = 0, tag_len, tag_end;
@@ -2482,7 +2483,7 @@ parse_block(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t siz
 			beg += parse_atxheader(ob, doc, txt_data, end);
 
 		else if (data[beg] == '<' && doc->md.blockhtml &&
-				(i = parse_htmlblock(ob, doc, txt_data, end, 1)) != 0)
+				(i = parse_htmlblock(ob, doc, txt_data, end, true)) != 0)
 			beg += i;
 
 		else if ((i = is_empty(txt_data, end)) != 0)
@@ -2530,13 +2531,13 @@ parse_block(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t siz
  *********************/
 
 /* is_footnote • returns whether a line is a footnote definition or not */
-static int
+static bool
 is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct footnote_list *list)
 {
 	size_t i = 0;
 	hoedown_buffer *contents = 0;
 	size_t ind = 0;
-	int in_empty = 0;
+	bool in_empty = false;
 	size_t start = 0;
 
 	size_t id_offset, id_end;
@@ -2576,7 +2577,7 @@ is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct fo
 
 		/* process an empty line */
 		if (is_empty(data + start, i - start)) {
-			in_empty = 1;
+			in_empty = true;
 			if (i < end && (data[i] == '\n' || data[i] == '\r')) {
 				i++;
 				if (i < end && data[i] == '\n' && data[i - 1] == '\r') i++;
@@ -2601,7 +2602,7 @@ is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct fo
 			hoedown_buffer_putc(contents, '\n');
 		}
 
-		in_empty = 0;
+		in_empty = false;
 
 		/* adding the line into the content buffer */
 		hoedown_buffer_put(contents, data + start + ind, i - start - ind);
@@ -2635,7 +2636,7 @@ is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct fo
 }
 
 /* is_ref • returns whether a line is a reference or not */
-static int
+static bool
 is_ref(const uint8_t *data, size_t beg, size_t end, size_t *last, struct link_ref **refs)
 {
 /*	int n; */
@@ -2852,7 +2853,7 @@ hoedown_document_new(
 	/* Extension data */
 	doc->ext_flags = extensions;
 	doc->max_nesting = max_nesting;
-	doc->in_link_body = 0;
+	doc->in_link_body = false;
 
 	return doc;
 }
@@ -2920,7 +2921,7 @@ hoedown_document_render(hoedown_document *doc, hoedown_buffer *ob, const uint8_t
 
 	/* second pass: actual rendering */
 	if (doc->md.doc_header)
-		doc->md.doc_header(ob, 0, &doc->data);
+		doc->md.doc_header(ob, false, &doc->data);
 
 	if (text->size) {
 		/* adding a final newline if not already present */
@@ -2935,14 +2936,14 @@ hoedown_document_render(hoedown_document *doc, hoedown_buffer *ob, const uint8_t
 		parse_footnote_list(ob, doc, &doc->footnotes_used);
 
 	if (doc->md.doc_footer)
-		doc->md.doc_footer(ob, 0, &doc->data);
+		doc->md.doc_footer(ob, false, &doc->data);
 
 	/* clean-up */
 	hoedown_buffer_free(text);
 	free_link_refs(doc->refs);
 	if (footnotes_enabled) {
-		free_footnote_list(&doc->footnotes_found, 1);
-		free_footnote_list(&doc->footnotes_used, 0);
+		free_footnote_list(&doc->footnotes_found, true);
+		free_footnote_list(&doc->footnotes_used, false);
 	}
 
 	assert(doc->work_bufs[BUFFER_SPAN].size == 0);
@@ -2982,12 +2983,12 @@ hoedown_document_render_inline(hoedown_document *doc, hoedown_buffer *ob, const 
 	hoedown_buffer_grow(ob, text->size + (text->size >> 1));
 
 	if (doc->md.doc_header)
-		doc->md.doc_header(ob, 1, &doc->data);
+		doc->md.doc_header(ob, true, &doc->data);
 
 	parse_inline(ob, doc, text->data, text->size);
 
 	if (doc->md.doc_footer)
-		doc->md.doc_footer(ob, 1, &doc->data);
+		doc->md.doc_footer(ob, true, &doc->data);
 
 	/* clean-up */
 	hoedown_buffer_free(text);

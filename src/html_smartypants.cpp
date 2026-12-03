@@ -10,8 +10,8 @@
 #endif
 
 struct smartypants_data {
-	int in_squote;
-	int in_dquote;
+	bool in_squote;
+	bool in_dquote;
 };
 
 static size_t smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
@@ -60,7 +60,7 @@ static const uint8_t smartypants_cb_chars[UINT8_MAX+1] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-static int
+static bool
 word_boundary(uint8_t c)
 {
 	return c == 0 || isspace(c) || ispunct(c);
@@ -88,21 +88,21 @@ squote_len(const uint8_t *text, size_t size)
 }
 
 /* Converts " or ' at very beginning or end of a word to left or right quote */
-static int
-smartypants_quotes(hoedown_buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t quote, int *is_open)
+static bool
+smartypants_quotes(hoedown_buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t quote, bool *is_open)
 {
 	char ent[8];
 
 	if (*is_open && !word_boundary(next_char))
-		return 0;
+		return false;
 
 	if (!(*is_open) && !word_boundary(previous_char))
-		return 0;
+		return false;
 
 	snprintf(ent, sizeof(ent), "&%c%cquo;", (*is_open) ? 'r' : 'l', quote);
 	*is_open = !(*is_open);
 	hoedown_buffer_puts(ob, ent);
-	return 1;
+	return true;
 }
 
 /*
@@ -409,7 +409,7 @@ void
 hoedown_html_smartypants(hoedown_buffer *ob, const uint8_t *text, size_t size)
 {
 	size_t i;
-	struct smartypants_data smrt = {0, 0};
+	struct smartypants_data smrt = {false, false};
 
 	if (!text)
 		return;

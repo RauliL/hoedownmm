@@ -42,10 +42,10 @@ print_help(const char *basename)
 
 struct option_data {
 	char *basename;
-	int done;
+	bool done;
 
 	/* time reporting */
-	int show_time;
+	bool show_time;
 
 	/* I/O */
 	size_t iunit;
@@ -58,22 +58,22 @@ parse_short_option(char opt, char *next, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
-	int isNum = next ? parseint(next, &num) : 0;
+	bool isNum = next ? parseint(next, &num) : false;
 
 	if (opt == 'h') {
 		print_help(data->basename);
-		data->done = 1;
+		data->done = true;
 		return 0;
 	}
 
 	if (opt == 'v') {
 		print_version();
-		data->done = 1;
+		data->done = true;
 		return 0;
 	}
 
 	if (opt == 'T') {
-		data->show_time = 1;
+		data->show_time = true;
 		return 1;
 	}
 
@@ -99,22 +99,22 @@ parse_long_option(char *opt, char *next, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
-	int isNum = next ? parseint(next, &num) : 0;
+	bool isNum = next ? parseint(next, &num) : false;
 
 	if (strcmp(opt, "help")==0) {
 		print_help(data->basename);
-		data->done = 1;
+		data->done = true;
 		return 0;
 	}
 
 	if (strcmp(opt, "version")==0) {
 		print_version();
-		data->done = 1;
+		data->done = true;
 		return 0;
 	}
 
 	if (strcmp(opt, "time")==0) {
-		data->show_time = 1;
+		data->show_time = true;
 		return 1;
 	}
 
@@ -134,7 +134,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 }
 
 int
-parse_argument(int argn, char *arg, int is_forced, void *opaque)
+parse_argument(int argn, char *arg, bool is_forced, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
 
@@ -161,8 +161,8 @@ main(int argc, char **argv)
 
 	/* Parse options */
 	data.basename = argv[0];
-	data.done = 0;
-	data.show_time = 0;
+	data.done = false;
+	data.show_time = false;
 	data.iunit = DEF_IUNIT;
 	data.ounit = DEF_OUNIT;
 	data.filename = NULL;

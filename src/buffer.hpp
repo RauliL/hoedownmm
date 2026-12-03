@@ -76,7 +76,7 @@ void hoedown_buffer_puts(hoedown_buffer *buf, const char *str);
 void hoedown_buffer_putc(hoedown_buffer *buf, uint8_t c);
 
 /* hoedown_buffer_putf: read from a file and append to a buffer, until EOF or error */
-int hoedown_buffer_putf(hoedown_buffer *buf, FILE* file);
+bool hoedown_buffer_putf(hoedown_buffer *buf, FILE* file);
 
 /* hoedown_buffer_set: replace the buffer's contents with raw data */
 void hoedown_buffer_set(hoedown_buffer *buf, const uint8_t *data, size_t size);
@@ -85,10 +85,10 @@ void hoedown_buffer_set(hoedown_buffer *buf, const uint8_t *data, size_t size);
 void hoedown_buffer_sets(hoedown_buffer *buf, const char *str);
 
 /* hoedown_buffer_eq: compare a buffer's data with other data for equality */
-int hoedown_buffer_eq(const hoedown_buffer *buf, const uint8_t *data, size_t size);
+bool hoedown_buffer_eq(const hoedown_buffer *buf, const uint8_t *data, size_t size);
 
 /* hoedown_buffer_eq: compare a buffer's data with NUL-terminated string for equality */
-int hoedown_buffer_eqs(const hoedown_buffer *buf, const char *str);
+bool hoedown_buffer_eqs(const hoedown_buffer *buf, const char *str);
 
 /* hoedown_buffer_prefix: compare the beginning of a buffer with a string */
 int hoedown_buffer_prefix(const hoedown_buffer *buf, const char *prefix);
