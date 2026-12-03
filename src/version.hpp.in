@@ -1,0 +1,25 @@
+/* version.hpp - holds Hoedown's version */
+
+#pragma once
+
+
+/*************
+ * CONSTANTS *
+ *************/
+
+#define HOEDOWN_VERSION "@PROJECT_VERSION@"
+#define HOEDOWN_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define HOEDOWN_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define HOEDOWN_VERSION_REVISION @PROJECT_VERSION_PATCH@
+
+
+namespace hoedown {
+
+/*************
+ * FUNCTIONS *
+ *************/
+
+/* version: retrieve Hoedown's version numbers */
+void version(int *major, int *minor, int *revision);
+
+} // namespace hoedown

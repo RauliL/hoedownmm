@@ -15,6 +15,11 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+configure_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp.in
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp
+)
+
 add_compile_options(
   "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic;-Werror>"
   "$<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>"
