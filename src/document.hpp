@@ -147,7 +147,7 @@ document *document_new(
 	const renderer *renderer,
 	extensions extensions,
 	size_t max_nesting
-) __attribute__ ((malloc));
+);
 
 /* document_render: render regular Markdown using the document processor */
 void document_render(document *doc, buffer *ob, const uint8_t *data, size_t size);

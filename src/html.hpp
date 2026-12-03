@@ -62,12 +62,12 @@ html_tag html_is_tag(const uint8_t *data, size_t size, const char *tagname);
 renderer *html_renderer_new(
 	html_flags render_flags,
 	int nesting_level
-) __attribute__ ((malloc));
+);
 
 /* html_toc_renderer_new: like html_renderer_new, but the returned renderer produces the Table of Contents */
 renderer *html_toc_renderer_new(
 	int nesting_level
-) __attribute__ ((malloc));
+);
 
 /* html_renderer_free: deallocate an HTML renderer */
 void html_renderer_free(renderer *renderer);
