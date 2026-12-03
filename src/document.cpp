@@ -144,7 +144,7 @@ newbuf(hoedown_document *doc, int type)
 
 	if (pool->size < pool->asize &&
 		pool->item[pool->size] != NULL) {
-		work = pool->item[pool->size++];
+		work = static_cast<hoedown_buffer *>(pool->item[pool->size++]);
 		work->size = 0;
 	} else {
 		work = hoedown_buffer_new(buf_size[type]);
@@ -197,7 +197,7 @@ add_link_ref(
 	struct link_ref **references,
 	const uint8_t *name, size_t name_size)
 {
-	struct link_ref *ref = hoedown_calloc(1, sizeof(struct link_ref));
+	struct link_ref *ref = static_cast<struct link_ref *>(hoedown_calloc(1, sizeof(struct link_ref)));
 
 	ref->id = hash_link_ref(name, name_size);
 	ref->next = references[ref->id % REF_TABLE_SIZE];
@@ -244,9 +244,9 @@ free_link_refs(struct link_ref **references)
 }
 
 static struct footnote_ref *
-create_footnote_ref(struct footnote_list *list, const uint8_t *name, size_t name_size)
+create_footnote_ref(struct footnote_list */*list*/, const uint8_t *name, size_t name_size)
 {
-	struct footnote_ref *ref = hoedown_calloc(1, sizeof(struct footnote_ref));
+	struct footnote_ref *ref = static_cast<struct footnote_ref *>(hoedown_calloc(1, sizeof(struct footnote_ref)));
 
 	ref->id = hash_link_ref(name, name_size);
 
@@ -256,7 +256,7 @@ create_footnote_ref(struct footnote_list *list, const uint8_t *name, size_t name
 static int
 add_footnote_ref(struct footnote_list *list, struct footnote_ref *ref)
 {
-	struct footnote_item *item = hoedown_calloc(1, sizeof(struct footnote_item));
+	struct footnote_item *item = static_cast<struct footnote_item *>(hoedown_calloc(1, sizeof(struct footnote_item)));
 	if (!item)
 		return 0;
 	item->ref = ref;
@@ -814,7 +814,7 @@ char_emphasis(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t o
 
 /* char_linebreak • '\n' preceded by two spaces (assuming linebreak != 0) */
 static size_t
-char_linebreak(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_linebreak(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t /*size*/)
 {
 	if (offset < 2 || data[-1] != ' ' || data[-2] != ' ')
 		return 0;
@@ -829,7 +829,7 @@ char_linebreak(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t 
 
 /* char_codespan • '`' parsing a code span (assuming codespan != 0) */
 static size_t
-char_codespan(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_codespan(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	hoedown_buffer work = { NULL, 0, 0, 0, NULL, NULL, NULL };
 	size_t end, nb = 0, i, f_begin, f_end;
@@ -874,7 +874,7 @@ char_codespan(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t o
 
 /* char_quote • '"' parsing a quote */
 static size_t
-char_quote(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_quote(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t end, nq = 0, i, f_begin, f_end;
 
@@ -959,7 +959,7 @@ char_escape(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t off
 /* char_entity • '&' escaped when it doesn't belong to an entity */
 /* valid entities are assumed to be anything matching &#?[A-Za-z0-9]+; */
 static size_t
-char_entity(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_entity(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t end = 1;
 	hoedown_buffer work = { 0, 0, 0, 0, NULL, NULL, NULL };
@@ -987,7 +987,7 @@ char_entity(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t off
 
 /* char_langle_tag • '<' when tags or autolinks are allowed */
 static size_t
-char_langle_tag(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_langle_tag(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	hoedown_buffer work = { NULL, 0, 0, 0, NULL, NULL, NULL };
 	hoedown_autolink_type altype = HOEDOWN_AUTOLINK_NONE;
@@ -1061,7 +1061,7 @@ char_autolink_email(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, si
 
 	link = newbuf(doc, BUFFER_SPAN);
 
-	if ((link_len = hoedown_autolink__email(&rewind, link, data, offset, size, 0)) > 0) {
+	if ((link_len = hoedown_autolink__email(&rewind, link, data, offset, size, static_cast<hoedown_autolink_flags>(0))) > 0) {
 		if (ob->size > rewind)
 			ob->size -= rewind;
 		else
@@ -1085,7 +1085,7 @@ char_autolink_url(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size
 
 	link = newbuf(doc, BUFFER_SPAN);
 
-	if ((link_len = hoedown_autolink__url(&rewind, link, data, offset, size, 0)) > 0) {
+	if ((link_len = hoedown_autolink__url(&rewind, link, data, offset, size, static_cast<hoedown_autolink_flags>(0))) > 0) {
 		if (ob->size > rewind)
 			ob->size -= rewind;
 		else
@@ -1190,8 +1190,10 @@ char_link(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offse
 				nb_p++; i++;
 			}
 			else if (data[i] == ')') {
-				if (nb_p == 0) break;
-				else nb_p--; i++;
+				if (nb_p == 0)
+					break;
+				nb_p--;
+				i++;
 			} else if (i >= 1 && _isspace(data[i-1]) && (data[i] == '\'' || data[i] == '"')) break;
 			else i++;
 		}
@@ -1333,7 +1335,7 @@ cleanup:
 }
 
 static size_t
-char_superscript(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t offset, size_t size)
+char_superscript(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t sup_start, sup_len;
 	hoedown_buffer *sup;
@@ -2080,7 +2082,7 @@ static size_t
 htmlblock_is_end(
 	const char *tag,
 	size_t tag_len,
-	hoedown_document *doc,
+	hoedown_document */*doc*/,
 	uint8_t *data,
 	size_t size)
 {
@@ -2336,7 +2338,7 @@ parse_table_header(
 		return 0;
 
 	*columns = pipes + 1;
-	*column_data = hoedown_calloc(*columns, sizeof(hoedown_table_flags));
+	*column_data = static_cast<hoedown_table_flags *>(hoedown_calloc(*columns, sizeof(hoedown_table_flags)));
 
 	/* Parse the header underline */
 	i++;
@@ -2437,7 +2439,7 @@ parse_table(
 				data + row_start,
 				i - row_start,
 				columns,
-				col_data, 0
+				col_data, static_cast<hoedown_table_flags>(0)
 			);
 
 			i++;
@@ -2511,7 +2513,7 @@ parse_block(hoedown_buffer *ob, hoedown_document *doc, uint8_t *data, size_t siz
 			beg += parse_blockcode(ob, doc, txt_data, end);
 
 		else if (prefix_uli(txt_data, end))
-			beg += parse_list(ob, doc, txt_data, end, 0);
+			beg += parse_list(ob, doc, txt_data, end, static_cast<hoedown_list_flags>(0));
 
 		else if (prefix_oli(txt_data, end))
 			beg += parse_list(ob, doc, txt_data, end, HOEDOWN_LIST_ORDERED);
@@ -2794,7 +2796,7 @@ hoedown_document_new(
 
 	assert(max_nesting > 0 && renderer);
 
-	doc = hoedown_malloc(sizeof(hoedown_document));
+	doc = static_cast<hoedown_document *>(hoedown_malloc(sizeof(hoedown_document)));
 	memcpy(&doc->md, renderer, sizeof(hoedown_renderer));
 
 	doc->data.opaque = renderer->opaque;
@@ -3000,10 +3002,10 @@ hoedown_document_free(hoedown_document *doc)
 	size_t i;
 
 	for (i = 0; i < (size_t)doc->work_bufs[BUFFER_SPAN].asize; ++i)
-		hoedown_buffer_free(doc->work_bufs[BUFFER_SPAN].item[i]);
+		hoedown_buffer_free(static_cast<hoedown_buffer *>(doc->work_bufs[BUFFER_SPAN].item[i]));
 
 	for (i = 0; i < (size_t)doc->work_bufs[BUFFER_BLOCK].asize; ++i)
-		hoedown_buffer_free(doc->work_bufs[BUFFER_BLOCK].item[i]);
+		hoedown_buffer_free(static_cast<hoedown_buffer *>(doc->work_bufs[BUFFER_BLOCK].item[i]));
 
 	hoedown_stack_uninit(&doc->work_bufs[BUFFER_SPAN]);
 	hoedown_stack_uninit(&doc->work_bufs[BUFFER_BLOCK]);

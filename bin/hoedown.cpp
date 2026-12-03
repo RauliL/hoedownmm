@@ -157,7 +157,7 @@ struct option_data {
 int
 parse_short_option(char opt, char *next, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
 	int isNum = next ? parseint(next, &num) : 0;
 
@@ -284,7 +284,7 @@ parse_negative_option(char *opt, struct option_data *data)
 int
 parse_long_option(char *opt, char *next, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
 	int isNum = next ? parseint(next, &num) : 0;
 
@@ -343,7 +343,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 int
 parse_argument(int argn, char *arg, int is_forced, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 
 	if (argn == 0) {
 		/* Input file */
@@ -378,8 +378,8 @@ main(int argc, char **argv)
 	data.filename = NULL;
 	data.renderer = RENDERER_HTML;
 	data.toc_level = 0;
-	data.html_flags = 0;
-	data.extensions = 0;
+	data.html_flags = static_cast<hoedown_html_flags>(0);
+	data.extensions = static_cast<hoedown_extensions>(0);
 	data.max_nesting = DEF_MAX_NESTING;
 
 	argc = parse_options(argc, argv, parse_short_option, parse_long_option, parse_argument, &data);

@@ -74,8 +74,8 @@ word_boundary(uint8_t c)
 static size_t
 squote_len(const uint8_t *text, size_t size)
 {
-	static char* single_quote_list[] = { "'", "&#39;", "&#x27;", "&apos;", NULL };
-	char** p;
+	static const char* single_quote_list[] = { "'", "&#39;", "&#x27;", "&apos;", nullptr };
+	const char* const* p;
 
 	for (p = single_quote_list; *p; ++p) {
 		size_t len = strlen(*p);
@@ -163,7 +163,7 @@ smartypants_cb__squote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_
 
 /* Converts (c), (r), (tm) */
 static size_t
-smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3) {
 		uint8_t t1 = tolower(text[1]);
@@ -191,7 +191,7 @@ smartypants_cb__parens(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_
 
 /* Converts "--" to em-dash, etc. */
 static size_t
-smartypants_cb__dash(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__dash(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3 && text[1] == '-' && text[2] == '-') {
 		HOEDOWN_BUFPUTSL(ob, "&mdash;");
@@ -231,7 +231,7 @@ smartypants_cb__amp(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t p
 
 /* Converts "..." to ellipsis */
 static size_t
-smartypants_cb__period(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__period(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3 && text[1] == '.' && text[2] == '.') {
 		HOEDOWN_BUFPUTSL(ob, "&hellip;");
@@ -262,7 +262,7 @@ smartypants_cb__backtick(hoedown_buffer *ob, struct smartypants_data *smrt, uint
 
 /* Converts 1/2, 1/4, 3/4 */
 static size_t
-smartypants_cb__number(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__number(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t previous_char, const uint8_t *text, size_t size)
 {
 	if (word_boundary(previous_char) && size >= 3) {
 		if (text[0] == '1' && text[1] == '/' && text[2] == '2') {
@@ -304,7 +304,7 @@ smartypants_cb__dquote(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_
 }
 
 static size_t
-smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	static const char *skip_tags[] = {
 	  "pre", "code", "var", "samp", "kbd", "math", "script", "style"
@@ -354,7 +354,7 @@ smartypants_cb__ltag(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t 
 }
 
 static size_t
-smartypants_cb__escape(hoedown_buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+smartypants_cb__escape(hoedown_buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size < 2)
 		return 0;

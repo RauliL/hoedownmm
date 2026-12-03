@@ -34,7 +34,7 @@ hoedown_autolink_is_safe(const uint8_t *data, size_t size)
 }
 
 static size_t
-autolink_delim(uint8_t *data, size_t link_end, size_t max_rewind, size_t size)
+autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*size*/)
 {
 	uint8_t cclose, copen = 0;
 	size_t i;
@@ -150,7 +150,7 @@ hoedown_autolink__www(
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	unsigned int flags)
+	hoedown_autolink_flags /*flags*/)
 {
 	size_t link_end;
 
@@ -186,7 +186,7 @@ hoedown_autolink__email(
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	unsigned int flags)
+	hoedown_autolink_flags /*flags*/)
 {
 	size_t link_end, rewind;
 	int nb = 0, np = 0;
@@ -242,7 +242,7 @@ hoedown_autolink__url(
 	uint8_t *data,
 	size_t max_rewind,
 	size_t size,
-	unsigned int flags)
+	hoedown_autolink_flags flags)
 {
 	size_t link_end, rewind = 0, domain_len;
 

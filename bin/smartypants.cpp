@@ -56,7 +56,7 @@ struct option_data {
 int
 parse_short_option(char opt, char *next, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
 	int isNum = next ? parseint(next, &num) : 0;
 
@@ -97,7 +97,7 @@ parse_short_option(char opt, char *next, void *opaque)
 int
 parse_long_option(char *opt, char *next, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 	long int num;
 	int isNum = next ? parseint(next, &num) : 0;
 
@@ -136,7 +136,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 int
 parse_argument(int argn, char *arg, int is_forced, void *opaque)
 {
-	struct option_data *data = opaque;
+	struct option_data *data = static_cast<struct option_data *>(opaque);
 
 	if (argn == 0) {
 		/* Input file */

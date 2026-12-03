@@ -4,41 +4,38 @@ project(
   VERSION
     3.0.7
   DESCRIPTION
-    "Standards compliant, fast, secure markdown processing library in C"
+    "Standards compliant, fast, secure markdown processing library in C++"
   HOMEPAGE_URL
     "https://github.com/RauliL/hoedownmm"
   LANGUAGES
-    C
+    CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_compile_options(
+  "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic;-Werror>"
+  "$<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>"
 )
 
 add_library(
   hoedownmm
-  ./src/autolink.c
-  ./src/buffer.c
-  ./src/document.c
-  ./src/escape.c
-  ./src/html.c
-  ./src/html_blocks.c
-  ./src/html_smartypants.c
-  ./src/stack.c
-  ./src/version.c
-)
-target_compile_options(
-  hoedownmm
-  PRIVATE
-    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
-    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  ./src/autolink.cpp
+  ./src/buffer.cpp
+  ./src/document.cpp
+  ./src/escape.cpp
+  ./src/html.cpp
+  ./src/html_blocks.cpp
+  ./src/html_smartypants.cpp
+  ./src/stack.cpp
+  ./src/version.cpp
 )
 
 add_executable(
   hoedown
-  ./bin/hoedown.c
-)
-target_compile_options(
-  hoedown
-  PRIVATE
-    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
-    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  ./bin/hoedown.cpp
 )
 target_include_directories(
   hoedown
@@ -53,13 +50,7 @@ target_link_libraries(
 
 add_executable(
   smartypants
-  ./bin/smartypants.c
-)
-target_compile_options(
-  smartypants
-  PRIVATE
-    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
-    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+  ./bin/smartypants.cpp
 )
 target_include_directories(
   smartypants

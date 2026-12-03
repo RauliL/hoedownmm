@@ -79,6 +79,40 @@ void hoedown_html_renderer_free(hoedown_renderer *renderer);
 
 #ifdef __cplusplus
 }
+
+// int and unsigned overloads are both required. An int parameter is not
+// selected for an unsigned operand, and unsigned is not selected for an int literal.
+#define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
+	inline Enum operator|(Enum a, Enum b) { \
+		return static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
+	} \
+	inline Enum operator&(Enum a, Enum b) { \
+		return static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
+	} \
+	inline Enum operator~(Enum a) { \
+		return static_cast<Enum>(~static_cast<unsigned>(a)); \
+	} \
+	inline Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
+	inline Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
+	inline Enum &operator|=(Enum &a, int b) { \
+		a = static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
+		return a; \
+	} \
+	inline Enum &operator&=(Enum &a, int b) { \
+		a = static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
+		return a; \
+	} \
+	inline Enum &operator|=(Enum &a, unsigned b) { \
+		a = static_cast<Enum>(static_cast<unsigned>(a) | b); \
+		return a; \
+	} \
+	inline Enum &operator&=(Enum &a, unsigned b) { \
+		a = static_cast<Enum>(static_cast<unsigned>(a) & b); \
+		return a; \
+	}
+
+HOEDOWN_DEFINE_FLAG_OPERATORS(hoedown_html_flags)
+#undef HOEDOWN_DEFINE_FLAG_OPERATORS
 #endif
 
 #endif /** HOEDOWN_HTML_H **/

@@ -59,7 +59,7 @@ static unsigned char gperf_downcase[256] =
 #ifndef GPERF_CASE_STRNCMP
 #define GPERF_CASE_STRNCMP 1
 static int
-gperf_case_strncmp (register const char *s1, register const char *s2, register unsigned int n)
+gperf_case_strncmp (const char *s1, const char *s2, unsigned int n)
 {
   for (; n > 0;)
     {
@@ -76,15 +76,8 @@ gperf_case_strncmp (register const char *s1, register const char *s2, register u
 }
 #endif
 
-#ifdef __GNUC__
-__inline
-#else
-#ifdef __cplusplus
-inline
-#endif
-#endif
 static unsigned int
-hash (register const char *str, register unsigned int len)
+hash (const char *str, unsigned int len)
 {
   static const unsigned char asso_values[] =
     {
@@ -115,13 +108,13 @@ hash (register const char *str, register unsigned int len)
       25, 25, 25, 25, 25, 25, 25, 25, 25, 25,
       25, 25, 25, 25, 25, 25, 25
     };
-  register int hval = (int)len;
+  int hval = (int)len;
 
   switch (hval)
     {
       default:
         hval += asso_values[(unsigned char)str[1]+1];
-      /*FALLTHROUGH*/
+      [[fallthrough]];
       case 1:
         hval += asso_values[(unsigned char)str[0]];
         break;
@@ -129,14 +122,8 @@ hash (register const char *str, register unsigned int len)
   return hval;
 }
 
-#ifdef __GNUC__
-__inline
-#ifdef __GNUC_STDC_INLINE__
-__attribute__ ((__gnu_inline__))
-#endif
-#endif
 const char *
-hoedown_find_block_tag (register const char *str, register unsigned int len)
+hoedown_find_block_tag (const char *str, unsigned int len)
 {
   enum
     {
@@ -149,11 +136,11 @@ hoedown_find_block_tag (register const char *str, register unsigned int len)
 
   if (len <= MAX_WORD_LENGTH && len >= MIN_WORD_LENGTH)
     {
-      register int key = hash (str, len);
+      int key = hash (str, len);
 
       if (key <= MAX_HASH_VALUE && key >= MIN_HASH_VALUE)
         {
-          register const char *resword;
+          const char *resword;
 
           switch (key - 1)
             {
