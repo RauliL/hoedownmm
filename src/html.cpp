@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cctype>
+#include <format>
+#include <iterator>
 
 #include "escape.hpp"
 
@@ -229,12 +231,12 @@ html_renderer::header(buffer &out, std::span<const uint8_t> content, int level)
 		buffer_putc(ob, '\n');
 
 	if (level <= nesting_level_)
-		buffer_printf(ob, "<h%d id=\"toc_%d\">", level, header_count_++);
+		std::format_to(std::back_inserter(*ob), "<h{} id=\"toc_{}\">", level, header_count_++);
 	else
-		buffer_printf(ob, "<h%d>", level);
+		std::format_to(std::back_inserter(*ob), "<h{}>", level);
 
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
-	buffer_printf(ob, "</h%d>\n", level);
+	std::format_to(std::back_inserter(*ob), "</h{}>\n", level);
 }
 
 bool
@@ -576,10 +578,10 @@ html_renderer::footnote_definition(buffer &out, std::span<const uint8_t> content
 		}
 	}
 
-	buffer_printf(ob, "\n<li id=\"fn%d\">\n", num);
+	std::format_to(std::back_inserter(*ob), "\n<li id=\"fn{}\">\n", num);
 	if (pfound) {
 		buffer_put(ob, content.data(), i);
-		buffer_printf(ob, "&nbsp;<a href=\"#fnref%d\" rev=\"footnote\">&#8617;</a>", num);
+		std::format_to(std::back_inserter(*ob), "&nbsp;<a href=\"#fnref{}\" rev=\"footnote\">&#8617;</a>", num);
 		buffer_put(ob, content.data() + i, content.size() - i);
 	} else if (!content.empty()) {
 		buffer_put(ob, content.data(), content.size());
@@ -592,7 +594,7 @@ html_renderer::footnote_ref(buffer &out, unsigned int num)
 {
 	buffer *ob = &out;
 
-	buffer_printf(ob, "<sup id=\"fnref%d\"><a href=\"#fn%d\" rel=\"footnote\">%d</a></sup>", num, num, num);
+	std::format_to(std::back_inserter(*ob), "<sup id=\"fnref{}\"><a href=\"#fn{}\" rel=\"footnote\">{}</a></sup>", num, num, num);
 	return true;
 }
 
@@ -684,7 +686,7 @@ toc_renderer::header(buffer &out, std::span<const std::uint8_t> content, int lev
 			HOEDOWN_BUFPUTSL(ob, "</li>\n<li>\n");
 		}
 
-		buffer_printf(ob, "<a href=\"#toc_%d\">", header_count_++);
+		std::format_to(std::back_inserter(*ob), "<a href=\"#toc_{}\">", header_count_++);
 		if (!content.empty()) buffer_put(ob, content.data(), content.size());
 		HOEDOWN_BUFPUTSL(ob, "</a>\n");
 	}

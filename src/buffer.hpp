@@ -9,10 +9,6 @@
 #include <string>
 #include <vector>
 
-#if defined(_MSC_VER)
-#define __attribute__(x)
-#endif
-
 namespace hoedown {
 
 using buffer = std::vector<std::uint8_t>;
@@ -66,9 +62,6 @@ inline std::span<const std::uint8_t> buffer_span(const buffer *buf)
 
 /* buffer_putf: read from a file and append to a buffer, until EOF or error */
 bool buffer_putf(buffer *buf, FILE *file);
-
-/* buffer_printf: formatted printing to a buffer */
-void buffer_printf(buffer *buf, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 
 /* HOEDOWN_BUFPUTSL: append a string literal without its terminating NUL */
 #define HOEDOWN_BUFPUTSL(output, literal) \
