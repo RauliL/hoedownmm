@@ -23,10 +23,22 @@ add_library(
   ./src/stack.c
   ./src/version.c
 )
+target_compile_options(
+  hoedownmm
+  PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
+)
 
 add_executable(
   hoedown
   ./bin/hoedown.c
+)
+target_compile_options(
+  hoedown
+  PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
 )
 target_include_directories(
   hoedown
@@ -42,6 +54,12 @@ target_link_libraries(
 add_executable(
   smartypants
   ./bin/smartypants.c
+)
+target_compile_options(
+  smartypants
+  PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Werror>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4;/WX>
 )
 target_include_directories(
   smartypants
