@@ -422,7 +422,7 @@ main(int argc, char **argv)
 	document = hoedown_document_new(renderer, data.extensions, data.max_nesting);
 
 	t1 = clock();
-	hoedown_document_render(document, ob, ib->data, ib->size);
+	hoedown_document_render(document, ob, ib->data(), ib->size());
 	t2 = clock();
 
 	/* Cleanup */
@@ -431,7 +431,7 @@ main(int argc, char **argv)
 	renderer_free(renderer);
 
 	/* Write the result to stdout */
-	(void)fwrite(ob->data, 1, ob->size, stdout);
+	(void)fwrite(ob->data(), 1, ob->size(), stdout);
 	hoedown_buffer_free(ob);
 
 	if (ferror(stdout)) {

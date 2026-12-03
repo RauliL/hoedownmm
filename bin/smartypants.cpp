@@ -188,8 +188,10 @@ main(int argc, char **argv)
 			fprintf(stderr, "I/O errors found while reading input.\n");
 			return 5;
 		}
-		hoedown_buffer_grow(ib, ib->size + data.iunit);
-		ib->size += fread(ib->data + ib->size, 1, data.iunit, file);
+		const size_t before = ib->size();
+		ib->resize(before + data.iunit);
+		const size_t nread = fread(ib->data() + before, 1, data.iunit, file);
+		ib->resize(before + nread);
 	}
 
 	if (file != stdin) fclose(file);
@@ -198,11 +200,11 @@ main(int argc, char **argv)
 	ob = hoedown_buffer_new(data.ounit);
 
 	/*clock_gettime(CLOCK_MONOTONIC, &start);*/
-	hoedown_html_smartypants(ob, ib->data, ib->size);
+	hoedown_html_smartypants(ob, ib->data(), ib->size());
 	/*clock_gettime(CLOCK_MONOTONIC, &end);*/
 
 	/* Write the result to stdout */
-	(void)fwrite(ob->data, 1, ob->size, stdout);
+	(void)fwrite(ob->data(), 1, ob->size(), stdout);
 
 	/* Show rendering time */
 	if (data.show_time) {

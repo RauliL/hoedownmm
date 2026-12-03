@@ -41,7 +41,7 @@ struct hoedown_html_renderer_state {
 	hoedown_html_flags flags;
 
 	/* extra callbacks */
-	void (*link_attributes)(hoedown_buffer *ob, const hoedown_buffer *url, const hoedown_renderer_data *data);
+	void (*link_attributes)(hoedown_buffer *ob, std::span<const std::uint8_t> url, const hoedown_renderer_data *data);
 };
 typedef struct hoedown_html_renderer_state hoedown_html_renderer_state;
 
