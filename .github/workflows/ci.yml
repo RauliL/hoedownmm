@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DHOEDOWNMM_ENABLE_CLI=ON
+          -DHOEDOWNMM_ENABLE_SMARTYPANTS=ON
+
+      - name: Build
+        if: runner.os != 'Windows'
+        run: cmake --build build --config Release
+
+      # The test runner uses POSIX process APIs, so the Windows build covers
+      # the library and both command-line tools.
+      - name: Build library and command-line tools
+        if: runner.os == 'Windows'
+        run: cmake --build build --config Release --target hoedownmm hoedownmm-cli smartypants
+
+      - name: Install HTML Tidy
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y tidy
+
+      - name: Install HTML Tidy
+        if: runner.os == 'macOS'
+        run: brew install tidy-html5
+
+      - name: Test
+        if: runner.os != 'Windows'
+        run: ctest --test-dir build --output-on-failure --config Release
