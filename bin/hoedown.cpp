@@ -161,7 +161,7 @@ int
 parse_short_option(char opt, char *next, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
-	long int num;
+	long int num = 0;
 	bool isNum = next ? parseint(next, &num) : false;
 
 	if (opt == 'h') {
@@ -288,7 +288,7 @@ int
 parse_long_option(char *opt, char *next, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
-	long int num;
+	long int num = 0;
 	bool isNum = next ? parseint(next, &num) : false;
 
 	if (strcmp(opt, "help")==0) {
