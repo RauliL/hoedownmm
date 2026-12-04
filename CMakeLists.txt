@@ -72,3 +72,24 @@ target_link_libraries(
   PRIVATE
     hoedownmm
 )
+
+if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
+  install(
+    TARGETS
+      hoedownmm
+    RUNTIME DESTINATION
+      bin
+    LIBRARY DESTINATION
+      lib
+    ARCHIVE DESTINATION
+      lib
+  )
+  install(
+    DIRECTORY
+      ./include/hoedownmm
+    DESTINATION
+      include
+    FILES_MATCHING PATTERN
+      "*.hpp"
+  )
+endif()
