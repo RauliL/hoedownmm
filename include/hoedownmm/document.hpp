@@ -86,8 +86,6 @@ enum class syntax : unsigned {
  * TYPES *
  *********/
 
-struct document;
-
 /* User renderers derive from this and override the nodes they emit.
    Span methods return false to reject that match and leave the source text.
    Block methods that are left untouched write nothing.
@@ -145,32 +143,30 @@ protected:
 };
 
 
-/*************
- * FUNCTIONS *
- *************/
+class document {
+public:
+	document(std::unique_ptr<renderer> renderer, extensions extensions, std::size_t max_nesting);
+	~document();
 
-/* document_new: allocate a new document processor instance */
-document *document_new(
-	std::unique_ptr<renderer> renderer,
-	extensions extensions,
-	std::size_t max_nesting
-);
+	document(document &&) noexcept;
+	document &operator=(document &&) noexcept;
 
-/* document_render: render regular Markdown using the document processor */
-void document_render(document *doc, buffer &ob, const std::uint8_t *data, std::size_t size);
+	document(const document &) = delete;
+	document &operator=(const document &) = delete;
 
-inline void document_render(document* doc, buffer &ob, std::string_view data)
-{
-	document_render(
-		doc,
-		ob,
-		reinterpret_cast<const std::uint8_t *>(data.data()),
-		data.size()
-	);
-}
+	void render(buffer &out, const std::uint8_t *data, std::size_t size);
 
-/* document_free: deallocate a document processor instance */
-void document_free(document *doc);
+	void render(buffer &out, std::string_view data)
+	{
+		render(out, reinterpret_cast<const std::uint8_t *>(data.data()), data.size());
+	}
+
+	/* Defined in the library. Callers only hold it through document. */
+	struct impl;
+
+private:
+	std::unique_ptr<impl> impl_;
+};
 
 
 // int and unsigned overloads are both required. An int parameter is not

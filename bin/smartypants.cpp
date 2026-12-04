@@ -161,7 +161,6 @@ main(int argc, char **argv)
 	struct option_data data;
 	/*struct timespec start, end;*/
 	FILE *file = stdin;
-	buffer *ib, *ob;
 
 	/* Parse options */
 	data.basename = argv[0];
@@ -186,30 +185,32 @@ main(int argc, char **argv)
 	}
 
 	/* Read everything */
-	ib = buffer_new(data.iunit);
+	buffer input;
+	input.reserve(data.iunit);
 
 	while (!feof(file)) {
 		if (ferror(file)) {
 			fprintf(stderr, "I/O errors found while reading input.\n");
 			return 5;
 		}
-		const size_t before = ib->size();
-		ib->resize(before + data.iunit);
-		const size_t nread = fread(ib->data() + before, 1, data.iunit, file);
-		ib->resize(before + nread);
+		const size_t before = input.size();
+		input.resize(before + data.iunit);
+		const size_t nread = fread(input.data() + before, 1, data.iunit, file);
+		input.resize(before + nread);
 	}
 
 	if (file != stdin) fclose(file);
 
 	/* Perform SmartyPants processing */
-	ob = buffer_new(data.ounit);
+	buffer output;
+	output.reserve(data.ounit);
 
 	/*clock_gettime(CLOCK_MONOTONIC, &start);*/
-	html_smartypants(ob, ib->data(), ib->size());
+	html_smartypants(&output, input.data(), input.size());
 	/*clock_gettime(CLOCK_MONOTONIC, &end);*/
 
 	/* Write the result to stdout */
-	(void)fwrite(ob->data(), 1, ob->size(), stdout);
+	(void)fwrite(output.data(), 1, output.size(), stdout);
 
 	/* Show rendering time */
 	if (data.show_time) {
@@ -221,10 +222,6 @@ main(int argc, char **argv)
 			fprintf(stderr, "Time spent on rendering: %.3f s.\n", ((double)elapsed)/1e9);
 		*/
 	}
-
-	/* Cleanup */
-	buffer_free(ib);
-	buffer_free(ob);
 
 	if (ferror(stdout)) {
 		fprintf(stderr, "I/O errors found while writing output.\n");

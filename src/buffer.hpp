@@ -10,19 +10,6 @@
 
 namespace hoedown {
 
-inline buffer *buffer_new(std::size_t capacity)
-{
-	auto *buf = new buffer;
-	if (capacity)
-		buf->reserve(capacity);
-	return buf;
-}
-
-inline void buffer_free(buffer *buf)
-{
-	delete buf;
-}
-
 /* Ensure capacity is at least neosz. Does not change size. */
 inline void buffer_grow(buffer *buf, std::size_t neosz)
 {

@@ -229,19 +229,14 @@ void apply_flags(settings &options, const std::vector<std::string> &flags)
 	}
 }
 
-struct document_delete {
-	void operator()(document *doc) const { document_free(doc); }
-};
-
 std::string render_markdown(const std::string &markdown, const settings &options)
 {
 	std::unique_ptr<renderer> renderer = options.toc
 		? make_toc_renderer(options.toc_level)
 		: std::make_unique<html_renderer>(options.render_flags, options.toc_level);
-	std::unique_ptr<document, document_delete> doc(document_new(
-		std::move(renderer), options.extension_flags, options.max_nesting));
+	document doc(std::move(renderer), options.extension_flags, options.max_nesting);
 	buffer out;
-	document_render(doc.get(), out, markdown);
+	doc.render(out, markdown);
 	if (out.empty())
 		return {};
 	return std::string(reinterpret_cast<const char *>(out.data()), out.size());

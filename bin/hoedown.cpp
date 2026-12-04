@@ -384,9 +384,7 @@ main(int argc, char **argv)
 	struct option_data data;
 	clock_t t1, t2;
 	FILE *file = stdin;
-	buffer *ib, *ob;
 	std::unique_ptr<renderer> renderer;
-	document *document;
 
 	/* Parse options */
 	data.basename = argv[0];
@@ -416,9 +414,10 @@ main(int argc, char **argv)
 	}
 
 	/* Read everything */
-	ib = buffer_new(data.iunit);
+	buffer input;
+	input.reserve(data.iunit);
 
-	if (buffer_putf(ib, file)) {
+	if (buffer_putf(&input, file)) {
 		fprintf(stderr, "I/O errors found while reading input.\n");
 		return 5;
 	}
@@ -436,20 +435,16 @@ main(int argc, char **argv)
 	};
 
 	/* Perform Markdown rendering */
-	ob = buffer_new(data.ounit);
-	document = document_new(std::move(renderer), data.extension_flags, data.max_nesting);
+	buffer output;
+	output.reserve(data.ounit);
+	document doc(std::move(renderer), data.extension_flags, data.max_nesting);
 
 	t1 = clock();
-	document_render(document, *ob, ib->data(), ib->size());
+	doc.render(output, input.data(), input.size());
 	t2 = clock();
 
-	/* Cleanup */
-	buffer_free(ib);
-	document_free(document);
-
 	/* Write the result to stdout */
-	(void)fwrite(ob->data(), 1, ob->size(), stdout);
-	buffer_free(ob);
+	(void)fwrite(output.data(), 1, output.size(), stdout);
 
 	if (ferror(stdout)) {
 		fprintf(stderr, "I/O errors found while writing output.\n");

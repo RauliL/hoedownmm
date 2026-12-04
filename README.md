@@ -83,19 +83,13 @@ int main()
 {
   using namespace hoedown;
 
-  document *doc = document_new(
+  document doc(
     std::make_unique<html_renderer>(html_flags::escape, 0),
     extensions::tables | extensions::fenced_code,
     16
   );
   buffer output;
-
-  document_render(
-    doc,
-    output,
-    "# Hello\n\nA `code` span.\n"
-  );
-  document_free(doc);
+  doc.render(output, "# Hello\n\nA `code` span.\n");
 
   std::cout.write(
     reinterpret_cast<const char *>(output.data()),
