@@ -72,24 +72,21 @@ Link `hoedownmm` and include the public headers:
 `version.hpp` is generated from `version.hpp.in` when CMake configures the project.
 
 ```cpp
-#include <hoedownmm/html.hpp>
+#include <hoedownmm.hpp>
 
-#include <cstdint>
 #include <iostream>
-#include <memory>
-#include <string>
 
 int main()
 {
   using namespace hoedown;
 
-  document doc(
-    std::make_unique<html_renderer>(html_flags::escape, 0),
-    extensions::tables | extensions::fenced_code,
-    16
-  );
   buffer output;
-  doc.render(output, "# Hello\n\nA `code` span.\n");
+
+  render(
+      output,
+      "# Hello\n\nA `code` span.\n",
+      extensions::tables | extensions::fenced_code
+  );
 
   std::cout.write(
     reinterpret_cast<const char *>(output.data()),

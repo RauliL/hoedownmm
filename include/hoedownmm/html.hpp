@@ -68,8 +68,14 @@ private:
 	std::unique_ptr<impl> impl_;
 };
 
+/* make_html_renderer: renderer that emits HTML contents */
+std::unique_ptr<renderer> make_html_renderer(
+	html_flags flags = html_flags::escape,
+	int nesting_level = 16
+);
+
 /* make_toc_renderer: renderer that emits a table of contents */
-std::unique_ptr<renderer> make_toc_renderer(int nesting_level);
+std::unique_ptr<renderer> make_toc_renderer(int nesting_level = 16);
 
 /* html_smartypants: process an HTML snippet using SmartyPants for smart punctuation */
 void html_smartypants(buffer *ob, const std::uint8_t *data, std::size_t size);

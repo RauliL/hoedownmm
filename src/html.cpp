@@ -687,6 +687,12 @@ toc_renderer::toc_renderer(int nesting_level)
 }
 
 std::unique_ptr<renderer>
+make_html_renderer(html_flags flags, int nesting_level)
+{
+	return std::make_unique<html_renderer>(flags, nesting_level);
+}
+
+std::unique_ptr<renderer>
 make_toc_renderer(int nesting_level)
 {
 	return std::make_unique<toc_renderer>(nesting_level);

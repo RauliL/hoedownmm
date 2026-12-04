@@ -45,6 +45,7 @@ add_library(
   ./src/html.cpp
   ./src/html_blocks.cpp
   ./src/html_smartypants.cpp
+  ./src/render.cpp
 )
 target_include_directories(
   hoedownmm

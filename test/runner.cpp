@@ -1,6 +1,6 @@
 /* runner.cpp - render the Markdown fixtures with the library */
 
-#include <hoedownmm/document.hpp>
+#include <hoedownmm.hpp>
 #include <hoedownmm/html.hpp>
 
 #include <nlohmann/json.hpp>
@@ -231,12 +231,18 @@ void apply_flags(settings &options, const std::vector<std::string> &flags)
 
 std::string render_markdown(const std::string &markdown, const settings &options)
 {
-	std::unique_ptr<renderer> renderer = options.toc
-		? make_toc_renderer(options.toc_level)
-		: std::make_unique<html_renderer>(options.render_flags, options.toc_level);
-	document doc(std::move(renderer), options.extension_flags, options.max_nesting);
 	buffer out;
-	doc.render(out, markdown);
+
+	render(
+		out,
+		markdown,
+		options.extension_flags,
+		options.toc
+			? make_toc_renderer(options.toc_level)
+			: make_html_renderer(options.render_flags, options.toc_level),
+		options.max_nesting
+	);
+
 	if (out.empty())
 		return {};
 	return std::string(reinterpret_cast<const char *>(out.data()), out.size());
