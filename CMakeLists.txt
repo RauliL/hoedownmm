@@ -40,7 +40,6 @@ add_compile_options(
 add_library(
   hoedownmm
   ./src/autolink.cpp
-  ./src/buffer.cpp
   ./src/document.cpp
   ./src/escape.cpp
   ./src/html.cpp

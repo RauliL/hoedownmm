@@ -57,9 +57,6 @@ inline std::span<const std::uint8_t> buffer_span(const buffer *buf)
 	return std::span<const std::uint8_t>(buf->data(), buf->size());
 }
 
-/* buffer_putf: read from a file and append to a buffer, until EOF or error */
-bool buffer_putf(buffer *buf, FILE *file);
-
 /* HOEDOWN_BUFPUTSL: append a string literal without its terminating NUL */
 #define HOEDOWN_BUFPUTSL(output, literal) \
 	buffer_put(output, literal, sizeof(literal) - 1)
