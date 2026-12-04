@@ -11,6 +11,17 @@ project(
     CXX
 )
 
+option(
+  HOEDOWNMM_ENABLE_CLI
+  "Whether the CLI utility should be built or not."
+  OFF
+)
+option(
+  HOEDOWNMM_ENABLE_SMARTYPANTS
+  "Whether the smartypants utility should be built or not."
+  OFF
+)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -44,35 +55,39 @@ target_include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-add_executable(
-  hoedown
-  ./bin/hoedown.cpp
-)
-target_include_directories(
-  hoedown
-  PRIVATE
-    ./src
-)
-target_link_libraries(
-  hoedown
-  PRIVATE
-    hoedownmm
-)
+if(HOEDOWNMM_ENABLE_CLI)
+  add_executable(
+    hoedownmm-cli
+    ./bin/hoedown.cpp
+  )
+  target_include_directories(
+    hoedownmm-cli
+    PRIVATE
+      ./src
+  )
+  target_link_libraries(
+    hoedownmm-cli
+    PRIVATE
+      hoedownmm
+  )
+endif()
 
-add_executable(
-  smartypants
-  ./bin/smartypants.cpp
-)
-target_include_directories(
-  smartypants
-  PRIVATE
-    ./src
-)
-target_link_libraries(
-  smartypants
-  PRIVATE
-    hoedownmm
-)
+if(HOEDOWNMM_ENABLE_SMARTYPANTS)
+  add_executable(
+    smartypants
+    ./bin/smartypants.cpp
+  )
+  target_include_directories(
+    smartypants
+    PRIVATE
+      ./src
+  )
+  target_link_libraries(
+    smartypants
+    PRIVATE
+      hoedownmm
+  )
+endif()
 
 if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
   install(
@@ -93,5 +108,24 @@ if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
     FILES_MATCHING PATTERN
       "*.hpp"
   )
+
+  if(HOEDOWNMM_ENABLE_CLI)
+    install(
+      TARGETS
+        hoedownmm-cli
+      RUNTIME DESTINATION
+        bin
+    )
+  endif()
+
+  if(HOEDOWNMM_ENABLE_SMARTYPANTS)
+    install(
+      TARGETS
+        smartypants
+      RUNTIME DESTINATION
+        bin
+    )
+  endif()
+
   add_subdirectory(test)
 endif()
