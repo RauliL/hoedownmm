@@ -1,0 +1,11 @@
+/* version.hpp - Hoedown version */
+
+#pragma once
+
+#include <string_view>
+
+namespace hoedown {
+
+inline constexpr std::string_view version = "@PROJECT_VERSION@";
+
+} // namespace hoedown

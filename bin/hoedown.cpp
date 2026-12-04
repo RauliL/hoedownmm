@@ -1,5 +1,7 @@
-#include "document.hpp"
-#include "html.hpp"
+#include <hoedownmm/document.hpp>
+#include <hoedownmm/html.hpp>
+
+#include "buffer.hpp"
 
 #include "common.hpp"
 #include <ctime>
@@ -412,7 +414,7 @@ main(int argc, char **argv)
 			renderer = std::make_unique<html_renderer>(data.render_flags, data.toc_level);
 			break;
 		case RENDERER_HTML_TOC:
-			renderer = std::make_unique<toc_renderer>(data.toc_level);
+			renderer = make_toc_renderer(data.toc_level);
 			break;
 	};
 

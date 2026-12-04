@@ -1,16 +1,13 @@
-/* html.hpp - HTML renderer and utilities */
+/* html.hpp - HTML renderer */
 
 #pragma once
 
-#include "document.hpp"
-#include "buffer.hpp"
+#include <hoedownmm/document.hpp>
+
+#include <memory>
 
 
 namespace hoedown {
-
-/*************
- * CONSTANTS *
- *************/
 
 enum html_flags {
 	HOEDOWN_HTML_SKIP_HTML = (1 << 0),
@@ -19,20 +16,10 @@ enum html_flags {
 	HOEDOWN_HTML_USE_XHTML = (1 << 3)
 };
 
-enum html_tag {
-	HOEDOWN_HTML_TAG_NONE = 0,
-	HOEDOWN_HTML_TAG_OPEN,
-	HOEDOWN_HTML_TAG_CLOSE
-};
-
-
-/*********
- * TYPES *
- *********/
-
 class html_renderer : public renderer {
 public:
 	html_renderer(html_flags flags, int nesting_level);
+	~html_renderer() override;
 
 	syntax enabled() const override;
 
@@ -75,37 +62,18 @@ protected:
 	/* Called while an anchor tag is open, after the href quote and before '>'. */
 	virtual void link_attributes(buffer &/*out*/, std::span<const std::uint8_t> /*url*/) {}
 
-	bool xhtml() const { return (flags_ & HOEDOWN_HTML_USE_XHTML) != 0; }
+private:
+	friend class toc_renderer;
 
-	bool emit_blocks_ = true;
-	html_flags flags_{};
-	int header_count_ = 0;
-	int current_level_ = 0;
-	int level_offset_ = 0;
-	int nesting_level_ = 0;
+	struct impl;
+	std::unique_ptr<impl> impl_;
 };
 
-class toc_renderer : public html_renderer {
-public:
-	explicit toc_renderer(int nesting_level);
-
-	syntax enabled() const override;
-
-	void header(buffer &out, std::span<const std::uint8_t> content, int level) override;
-	bool link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> url, std::span<const std::uint8_t> title) override;
-	void document_footer(buffer &out) override;
-};
-
-
-/*************
- * FUNCTIONS *
- *************/
+/* make_toc_renderer: renderer that emits a table of contents */
+std::unique_ptr<renderer> make_toc_renderer(int nesting_level);
 
 /* html_smartypants: process an HTML snippet using SmartyPants for smart punctuation */
-void html_smartypants(buffer *ob, const uint8_t *data, size_t size);
-
-/* html_is_tag: checks if data starts with a specific tag, returns the tag type or NONE */
-html_tag html_is_tag(const uint8_t *data, size_t size, const char *tagname);
+void html_smartypants(buffer *ob, const std::uint8_t *data, std::size_t size);
 
 
 // int and unsigned overloads are both required. An int parameter is not

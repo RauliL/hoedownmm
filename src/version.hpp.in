@@ -1,5 +1,0 @@
-/* version.hpp - holds Hoedown's version */
-
-#pragma once
-
-#define HOEDOWN_VERSION "@PROJECT_VERSION@"

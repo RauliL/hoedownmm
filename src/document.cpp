@@ -1,4 +1,7 @@
-#include "document.hpp"
+#include <hoedownmm/document.hpp>
+
+#include "autolink.hpp"
+#include "buffer.hpp"
 
 #include <cassert>
 #include <cstring>
@@ -2712,6 +2715,20 @@ static void expand_tabs(buffer *ob, const uint8_t *line, size_t size)
 /**********************
  * EXPORTED FUNCTIONS *
  **********************/
+
+void
+renderer::entity(buffer &out, std::span<const std::uint8_t> text)
+{
+	if (!text.empty())
+		buffer_put(&out, text.data(), text.size());
+}
+
+void
+renderer::text(buffer &out, std::span<const std::uint8_t> text)
+{
+	if (!text.empty())
+		buffer_put(&out, text.data(), text.size());
+}
 
 document *
 document_new(

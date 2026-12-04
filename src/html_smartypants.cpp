@@ -1,4 +1,7 @@
-#include "html.hpp"
+#include <hoedownmm/html.hpp>
+
+#include "buffer.hpp"
+#include "html_internal.hpp"
 
 #include <cstring>
 #include <cstdlib>

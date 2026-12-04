@@ -1,17 +1,14 @@
-/* buffer.hpp - growable byte buffers backed by std::vector */
+/* buffer.hpp - buffer helpers used inside the library and its tools */
 
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
+#include <hoedownmm/buffer.hpp>
+
 #include <cstdio>
 #include <span>
 #include <string>
-#include <vector>
 
 namespace hoedown {
-
-using buffer = std::vector<std::uint8_t>;
 
 inline buffer *buffer_new(std::size_t capacity)
 {

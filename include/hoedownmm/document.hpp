@@ -1,11 +1,13 @@
-/* document.hpp - generic markdown parser */
+/* document.hpp - markdown document processor */
 
 #pragma once
 
-#include "buffer.hpp"
-#include "autolink.hpp"
+#include <hoedownmm/buffer.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <span>
 
 
 namespace hoedown {
@@ -152,14 +154,8 @@ public:
 	virtual bool math(buffer &/*out*/, std::span<const std::uint8_t> /*text*/, bool /*display*/) { return false; }
 	virtual bool raw_html(buffer &/*out*/, std::span<const std::uint8_t> /*text*/) { return false; }
 
-	virtual void entity(buffer &out, std::span<const std::uint8_t> text) {
-		if (!text.empty())
-			buffer_put(&out, text.data(), text.size());
-	}
-	virtual void text(buffer &out, std::span<const std::uint8_t> text) {
-		if (!text.empty())
-			buffer_put(&out, text.data(), text.size());
-	}
+	virtual void entity(buffer &out, std::span<const std::uint8_t> text);
+	virtual void text(buffer &out, std::span<const std::uint8_t> text);
 
 	virtual void document_header(buffer &/*out*/) {}
 	virtual void document_footer(buffer &/*out*/) {}
@@ -177,11 +173,11 @@ protected:
 document *document_new(
 	std::unique_ptr<renderer> renderer,
 	extensions extensions,
-	size_t max_nesting
+	std::size_t max_nesting
 );
 
 /* document_render: render regular Markdown using the document processor */
-void document_render(document *doc, buffer *ob, const uint8_t *data, size_t size);
+void document_render(document *doc, buffer *ob, const std::uint8_t *data, std::size_t size);
 
 /* document_free: deallocate a document processor instance */
 void document_free(document *doc);

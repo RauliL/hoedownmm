@@ -1,4 +1,6 @@
-#include "html.hpp"
+#include <hoedownmm/html.hpp>
+
+#include "buffer.hpp"
 
 #include "common.hpp"
 /*#include <ctime>*/

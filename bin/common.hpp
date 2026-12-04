@@ -1,4 +1,4 @@
-#include "version.hpp"
+#include <hoedownmm/version.hpp>
 
 #include <cerrno>
 #include <cstdio>

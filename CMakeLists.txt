@@ -16,8 +16,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 configure_file(
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp.in
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm/version.hpp.in
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm/version.hpp
 )
 
 add_compile_options(
@@ -34,6 +34,13 @@ add_library(
   ./src/html.cpp
   ./src/html_blocks.cpp
   ./src/html_smartypants.cpp
+)
+target_include_directories(
+  hoedownmm
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 add_executable(
