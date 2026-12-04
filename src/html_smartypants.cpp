@@ -332,7 +332,7 @@ smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*pr
 		i++;
 
 	for (tag = 0; tag < skip_tags_count; ++tag) {
-		if (html_is_tag(text, size, skip_tags[tag]) == HOEDOWN_HTML_TAG_OPEN)
+		if (html_is_tag(text, size, skip_tags[tag]) == html_tag::open)
 			break;
 	}
 
@@ -344,7 +344,7 @@ smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*pr
 			if (i == size)
 				break;
 
-			if (html_is_tag(text + i, size - i, skip_tags[tag]) == HOEDOWN_HTML_TAG_CLOSE)
+			if (html_is_tag(text + i, size - i, skip_tags[tag]) == html_tag::close)
 				break;
 
 			i++;

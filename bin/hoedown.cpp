@@ -11,61 +11,61 @@ using namespace hoedown;
 
 /* FEATURES INFO / DEFAULTS */
 
-enum renderer_type {
-	RENDERER_HTML,
-	RENDERER_HTML_TOC
+enum class renderer_type {
+	html,
+	html_toc
 };
 
 struct extension_category_info {
-	unsigned int flags;
+	extensions flags;
 	const char *option_name;
 	const char *label;
 };
 
 struct extension_info {
-	unsigned int flag;
+	extensions flag;
 	const char *option_name;
 	const char *description;
 };
 
 struct html_flag_info {
-	unsigned int flag;
+	html_flags flag;
 	const char *option_name;
 	const char *description;
 };
 
 static struct extension_category_info categories_info[] = {
-	{HOEDOWN_EXT_BLOCK, "block", "Block extensions"},
-	{HOEDOWN_EXT_SPAN, "span", "Span extensions"},
-	{HOEDOWN_EXT_FLAGS, "flags", "Other flags"},
-	{HOEDOWN_EXT_NEGATIVE, "negative", "Negative flags"},
+	{block, "block", "Block extensions"},
+	{span, "span", "Span extensions"},
+	{other, "flags", "Other flags"},
+	{negative, "negative", "Negative flags"},
 };
 
 static struct extension_info extensions_info[] = {
-	{HOEDOWN_EXT_TABLES, "tables", "Parse PHP-Markdown style tables."},
-	{HOEDOWN_EXT_FENCED_CODE, "fenced-code", "Parse fenced code blocks."},
-	{HOEDOWN_EXT_FOOTNOTES, "footnotes", "Parse footnotes."},
+	{extensions::tables, "tables", "Parse PHP-Markdown style tables."},
+	{extensions::fenced_code, "fenced-code", "Parse fenced code blocks."},
+	{extensions::footnotes, "footnotes", "Parse footnotes."},
 
-	{HOEDOWN_EXT_AUTOLINK, "autolink", "Automatically turn safe URLs into links."},
-	{HOEDOWN_EXT_STRIKETHROUGH, "strikethrough", "Parse ~~stikethrough~~ spans."},
-	{HOEDOWN_EXT_UNDERLINE, "underline", "Parse _underline_ instead of emphasis."},
-	{HOEDOWN_EXT_HIGHLIGHT, "highlight", "Parse ==highlight== spans."},
-	{HOEDOWN_EXT_QUOTE, "quote", "Render \"quotes\" as <q>quotes</q>."},
-	{HOEDOWN_EXT_SUPERSCRIPT, "superscript", "Parse super^script."},
-	{HOEDOWN_EXT_MATH, "math", "Parse TeX $$math$$ syntax, Kramdown style."},
+	{extensions::autolink, "autolink", "Automatically turn safe URLs into links."},
+	{extensions::strikethrough, "strikethrough", "Parse ~~stikethrough~~ spans."},
+	{extensions::underline, "underline", "Parse _underline_ instead of emphasis."},
+	{extensions::highlight, "highlight", "Parse ==highlight== spans."},
+	{extensions::quote, "quote", "Render \"quotes\" as <q>quotes</q>."},
+	{extensions::superscript, "superscript", "Parse super^script."},
+	{extensions::math, "math", "Parse TeX $$math$$ syntax, Kramdown style."},
 
-	{HOEDOWN_EXT_NO_INTRA_EMPHASIS, "disable-intra-emphasis", "Disable emphasis_between_words."},
-	{HOEDOWN_EXT_SPACE_HEADERS, "space-headers", "Require a space after '#' in headers."},
-	{HOEDOWN_EXT_MATH_EXPLICIT, "math-explicit", "Instead of guessing by context, parse $inline math$ and $$always block math$$ (requires --math)."},
+	{extensions::no_intra_emphasis, "disable-intra-emphasis", "Disable emphasis_between_words."},
+	{extensions::space_headers, "space-headers", "Require a space after '#' in headers."},
+	{extensions::math_explicit, "math-explicit", "Instead of guessing by context, parse $inline math$ and $$always block math$$ (requires --math)."},
 
-	{HOEDOWN_EXT_DISABLE_INDENTED_CODE, "disable-indented-code", "Don't parse indented code blocks."},
+	{extensions::disable_indented_code, "disable-indented-code", "Don't parse indented code blocks."},
 };
 
 static struct html_flag_info html_flags_info[] = {
-	{HOEDOWN_HTML_SKIP_HTML, "skip-html", "Strip all HTML tags."},
-	{HOEDOWN_HTML_ESCAPE, "escape", "Escape all HTML."},
-	{HOEDOWN_HTML_HARD_WRAP, "hard-wrap", "Render each linebreak as <br>."},
-	{HOEDOWN_HTML_USE_XHTML, "xhtml", "Render XHTML."},
+	{html_flags::skip_html, "skip-html", "Strip all HTML tags."},
+	{html_flags::escape, "escape", "Escape all HTML."},
+	{html_flags::hard_wrap, "hard-wrap", "Render each linebreak as <br>."},
+	{html_flags::use_xhtml, "xhtml", "Render XHTML."},
 };
 
 static const char *category_prefix = "all-";
@@ -110,7 +110,7 @@ print_help(const char *basename)
 		printf("%s (--%s%s):\n", category->label, category_prefix, category->option_name);
 		for (e = 0; e < count_of(extensions_info); e++) {
 			struct extension_info *extension = extensions_info+e;
-			if (extension->flag & category->flags) {
+			if (any(extension->flag & category->flags)) {
 				print_option(  0, extension->option_name, extension->description);
 			}
 		}
@@ -329,11 +329,11 @@ parse_long_option(char *opt, char *next, void *opaque)
 	}
 
 	if (strcmp(opt, "html")==0) {
-		data->renderer = RENDERER_HTML;
+		data->renderer = renderer_type::html;
 		return 1;
 	}
 	if (strcmp(opt, "html-toc")==0) {
-		data->renderer = RENDERER_HTML_TOC;
+		data->renderer = renderer_type::html_toc;
 		return 1;
 	}
 
@@ -379,7 +379,7 @@ main(int argc, char **argv)
 	data.iunit = DEF_IUNIT;
 	data.ounit = DEF_OUNIT;
 	data.filename = NULL;
-	data.renderer = RENDERER_HTML;
+	data.renderer = renderer_type::html;
 	data.toc_level = 0;
 	data.render_flags = static_cast<html_flags>(0);
 	data.extension_flags = static_cast<extensions>(0);
@@ -410,10 +410,10 @@ main(int argc, char **argv)
 
 	/* Create the renderer */
 	switch (data.renderer) {
-		case RENDERER_HTML:
+		case renderer_type::html:
 			renderer = std::make_unique<html_renderer>(data.render_flags, data.toc_level);
 			break;
-		case RENDERER_HTML_TOC:
+		case renderer_type::html_toc:
 			renderer = make_toc_renderer(data.toc_level);
 			break;
 	};

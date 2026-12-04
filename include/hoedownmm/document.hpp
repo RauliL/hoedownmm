@@ -16,89 +16,68 @@ namespace hoedown {
  * CONSTANTS *
  *************/
 
-enum extensions {
+enum class extensions : unsigned {
 	/* block-level extensions */
-	HOEDOWN_EXT_TABLES = (1 << 0),
-	HOEDOWN_EXT_FENCED_CODE = (1 << 1),
-	HOEDOWN_EXT_FOOTNOTES = (1 << 2),
+	tables = (1 << 0),
+	fenced_code = (1 << 1),
+	footnotes = (1 << 2),
 
 	/* span-level extensions */
-	HOEDOWN_EXT_AUTOLINK = (1 << 3),
-	HOEDOWN_EXT_STRIKETHROUGH = (1 << 4),
-	HOEDOWN_EXT_UNDERLINE = (1 << 5),
-	HOEDOWN_EXT_HIGHLIGHT = (1 << 6),
-	HOEDOWN_EXT_QUOTE = (1 << 7),
-	HOEDOWN_EXT_SUPERSCRIPT = (1 << 8),
-	HOEDOWN_EXT_MATH = (1 << 9),
+	autolink = (1 << 3),
+	strikethrough = (1 << 4),
+	underline = (1 << 5),
+	highlight = (1 << 6),
+	quote = (1 << 7),
+	superscript = (1 << 8),
+	math = (1 << 9),
 
 	/* other flags */
-	HOEDOWN_EXT_NO_INTRA_EMPHASIS = (1 << 11),
-	HOEDOWN_EXT_SPACE_HEADERS = (1 << 12),
-	HOEDOWN_EXT_MATH_EXPLICIT = (1 << 13),
+	no_intra_emphasis = (1 << 11),
+	space_headers = (1 << 12),
+	math_explicit = (1 << 13),
 
 	/* negative flags */
-	HOEDOWN_EXT_DISABLE_INDENTED_CODE = (1 << 14)
+	disable_indented_code = (1 << 14)
 };
 
-#define HOEDOWN_EXT_BLOCK (\
-	HOEDOWN_EXT_TABLES |\
-	HOEDOWN_EXT_FENCED_CODE |\
-	HOEDOWN_EXT_FOOTNOTES )
-
-#define HOEDOWN_EXT_SPAN (\
-	HOEDOWN_EXT_AUTOLINK |\
-	HOEDOWN_EXT_STRIKETHROUGH |\
-	HOEDOWN_EXT_UNDERLINE |\
-	HOEDOWN_EXT_HIGHLIGHT |\
-	HOEDOWN_EXT_QUOTE |\
-	HOEDOWN_EXT_SUPERSCRIPT |\
-	HOEDOWN_EXT_MATH )
-
-#define HOEDOWN_EXT_FLAGS (\
-	HOEDOWN_EXT_NO_INTRA_EMPHASIS |\
-	HOEDOWN_EXT_SPACE_HEADERS |\
-	HOEDOWN_EXT_MATH_EXPLICIT )
-
-#define HOEDOWN_EXT_NEGATIVE (\
-	HOEDOWN_EXT_DISABLE_INDENTED_CODE )
-
-enum list_flags {
-	HOEDOWN_LIST_ORDERED = (1 << 0),
-	HOEDOWN_LI_BLOCK = (1 << 1)	/* <li> containing block data */
+enum class list_flags : unsigned {
+	ordered = (1 << 0),
+	block = (1 << 1),	/* <li> containing block data */
+	end = (1 << 3)
 };
 
-enum table_flags {
-	HOEDOWN_TABLE_ALIGN_LEFT = 1,
-	HOEDOWN_TABLE_ALIGN_RIGHT = 2,
-	HOEDOWN_TABLE_ALIGN_CENTER = 3,
-	HOEDOWN_TABLE_ALIGNMASK = 3,
-	HOEDOWN_TABLE_HEADER = 4
+enum class table_flags : unsigned {
+	align_left = 1,
+	align_right = 2,
+	align_center = 3,
+	align_mask = 3,
+	header = 4
 };
 
-enum autolink_type {
-	HOEDOWN_AUTOLINK_NONE,		/* used internally when it is not an autolink*/
-	HOEDOWN_AUTOLINK_NORMAL,	/* normal http/http/ftp/mailto/etc link */
-	HOEDOWN_AUTOLINK_EMAIL		/* e-mail link without explit mailto: */
+enum class autolink_type {
+	none,		/* used internally when it is not an autolink*/
+	normal,		/* normal http/https/ftp/mailto/etc link */
+	email		/* e-mail link without explicit mailto: */
 };
 
 /* Constructs the parser recognizes only when the renderer enables them.
    A disabled construct is left as source text. */
-enum syntax {
-	HOEDOWN_SYNTAX_EMPHASIS = (1 << 0),
-	HOEDOWN_SYNTAX_DOUBLE_EMPHASIS = (1 << 1),
-	HOEDOWN_SYNTAX_TRIPLE_EMPHASIS = (1 << 2),
-	HOEDOWN_SYNTAX_UNDERLINE = (1 << 3),
-	HOEDOWN_SYNTAX_CODESPAN = (1 << 4),
-	HOEDOWN_SYNTAX_LINEBREAK = (1 << 5),
-	HOEDOWN_SYNTAX_LINK = (1 << 6),
-	HOEDOWN_SYNTAX_IMAGE = (1 << 7),
-	HOEDOWN_SYNTAX_AUTOLINK = (1 << 8),
-	HOEDOWN_SYNTAX_RAW_HTML = (1 << 9),
-	HOEDOWN_SYNTAX_SUPERSCRIPT = (1 << 10),
-	HOEDOWN_SYNTAX_MATH = (1 << 11),
-	HOEDOWN_SYNTAX_FOOTNOTE_REF = (1 << 12),
-	HOEDOWN_SYNTAX_FOOTNOTES = (1 << 13),
-	HOEDOWN_SYNTAX_HTML_BLOCK = (1 << 14)
+enum class syntax : unsigned {
+	emphasis = (1 << 0),
+	double_emphasis = (1 << 1),
+	triple_emphasis = (1 << 2),
+	underline = (1 << 3),
+	code_span = (1 << 4),
+	line_break = (1 << 5),
+	link = (1 << 6),
+	image = (1 << 7),
+	autolink = (1 << 8),
+	raw_html = (1 << 9),
+	superscript = (1 << 10),
+	math = (1 << 11),
+	footnote_ref = (1 << 12),
+	footnotes = (1 << 13),
+	html_block = (1 << 14)
 };
 
 
@@ -186,32 +165,35 @@ void document_free(document *doc);
 // int and unsigned overloads are both required. An int parameter is not
 // selected for an unsigned operand, and unsigned is not selected for an int literal.
 #define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
-	inline Enum operator|(Enum a, Enum b) { \
+	constexpr Enum operator|(Enum a, Enum b) { \
 		return static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
 	} \
-	inline Enum operator&(Enum a, Enum b) { \
+	constexpr Enum operator&(Enum a, Enum b) { \
 		return static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
 	} \
-	inline Enum operator~(Enum a) { \
+	constexpr Enum operator~(Enum a) { \
 		return static_cast<Enum>(~static_cast<unsigned>(a)); \
 	} \
-	inline Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
-	inline Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
-	inline Enum &operator|=(Enum &a, int b) { \
+	constexpr Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
+	constexpr Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
+	constexpr Enum &operator|=(Enum &a, int b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
 		return a; \
 	} \
-	inline Enum &operator&=(Enum &a, int b) { \
+	constexpr Enum &operator&=(Enum &a, int b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
 		return a; \
 	} \
-	inline Enum &operator|=(Enum &a, unsigned b) { \
+	constexpr Enum &operator|=(Enum &a, unsigned b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) | b); \
 		return a; \
 	} \
-	inline Enum &operator&=(Enum &a, unsigned b) { \
+	constexpr Enum &operator&=(Enum &a, unsigned b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) & b); \
 		return a; \
+	} \
+	constexpr bool any(Enum value) { \
+		return static_cast<unsigned>(value) != 0; \
 	}
 
 HOEDOWN_DEFINE_FLAG_OPERATORS(extensions)
@@ -219,5 +201,15 @@ HOEDOWN_DEFINE_FLAG_OPERATORS(list_flags)
 HOEDOWN_DEFINE_FLAG_OPERATORS(table_flags)
 HOEDOWN_DEFINE_FLAG_OPERATORS(syntax)
 #undef HOEDOWN_DEFINE_FLAG_OPERATORS
+
+inline constexpr extensions block =
+	extensions::tables | extensions::fenced_code | extensions::footnotes;
+inline constexpr extensions span =
+	extensions::autolink | extensions::strikethrough | extensions::underline |
+	extensions::highlight | extensions::quote | extensions::superscript |
+	extensions::math;
+inline constexpr extensions other =
+	extensions::no_intra_emphasis | extensions::space_headers | extensions::math_explicit;
+inline constexpr extensions negative = extensions::disable_indented_code;
 
 } // namespace hoedown

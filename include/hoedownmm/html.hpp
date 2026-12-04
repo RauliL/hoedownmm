@@ -9,11 +9,11 @@
 
 namespace hoedown {
 
-enum html_flags {
-	HOEDOWN_HTML_SKIP_HTML = (1 << 0),
-	HOEDOWN_HTML_ESCAPE = (1 << 1),
-	HOEDOWN_HTML_HARD_WRAP = (1 << 2),
-	HOEDOWN_HTML_USE_XHTML = (1 << 3)
+enum class html_flags : unsigned {
+	skip_html = (1 << 0),
+	escape = (1 << 1),
+	hard_wrap = (1 << 2),
+	use_xhtml = (1 << 3)
 };
 
 class html_renderer : public renderer {
@@ -79,32 +79,35 @@ void html_smartypants(buffer *ob, const std::uint8_t *data, std::size_t size);
 // int and unsigned overloads are both required. An int parameter is not
 // selected for an unsigned operand, and unsigned is not selected for an int literal.
 #define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
-	inline Enum operator|(Enum a, Enum b) { \
+	constexpr Enum operator|(Enum a, Enum b) { \
 		return static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
 	} \
-	inline Enum operator&(Enum a, Enum b) { \
+	constexpr Enum operator&(Enum a, Enum b) { \
 		return static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
 	} \
-	inline Enum operator~(Enum a) { \
+	constexpr Enum operator~(Enum a) { \
 		return static_cast<Enum>(~static_cast<unsigned>(a)); \
 	} \
-	inline Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
-	inline Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
-	inline Enum &operator|=(Enum &a, int b) { \
+	constexpr Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
+	constexpr Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
+	constexpr Enum &operator|=(Enum &a, int b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
 		return a; \
 	} \
-	inline Enum &operator&=(Enum &a, int b) { \
+	constexpr Enum &operator&=(Enum &a, int b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
 		return a; \
 	} \
-	inline Enum &operator|=(Enum &a, unsigned b) { \
+	constexpr Enum &operator|=(Enum &a, unsigned b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) | b); \
 		return a; \
 	} \
-	inline Enum &operator&=(Enum &a, unsigned b) { \
+	constexpr Enum &operator&=(Enum &a, unsigned b) { \
 		a = static_cast<Enum>(static_cast<unsigned>(a) & b); \
 		return a; \
+	} \
+	constexpr bool any(Enum value) { \
+		return static_cast<unsigned>(value) != 0; \
 	}
 
 HOEDOWN_DEFINE_FLAG_OPERATORS(html_flags)

@@ -262,7 +262,7 @@ autolink__url(
 	domain_len = check_domain(
 		data + link_end,
 		size - link_end,
-		flags & HOEDOWN_AUTOLINK_SHORT_DOMAINS);
+		any(flags & autolink_flags::short_domains));
 
 	if (domain_len == 0)
 		return 0;

@@ -23,7 +23,6 @@ namespace hoedown {
 #define BUFFER_BLOCK 0
 #define BUFFER_SPAN 1
 
-#define HOEDOWN_LI_END 8	/* internal list flag */
 
 const char *find_block_tag(const char *str, unsigned int len);
 
@@ -86,22 +85,22 @@ static size_t char_image(buffer *ob, document *doc, uint8_t *data, size_t offset
 static size_t char_superscript(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
 static size_t char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
 
-enum markdown_char_t {
-	MD_CHAR_NONE = 0,
-	MD_CHAR_EMPHASIS,
-	MD_CHAR_CODESPAN,
-	MD_CHAR_LINEBREAK,
-	MD_CHAR_LINK,
-	MD_CHAR_IMAGE,
-	MD_CHAR_LANGLE,
-	MD_CHAR_ESCAPE,
-	MD_CHAR_ENTITY,
-	MD_CHAR_AUTOLINK_URL,
-	MD_CHAR_AUTOLINK_EMAIL,
-	MD_CHAR_AUTOLINK_WWW,
-	MD_CHAR_SUPERSCRIPT,
-	MD_CHAR_QUOTE,
-	MD_CHAR_MATH
+enum class markdown_char : uint8_t {
+	none = 0,
+	emphasis,
+	code_span,
+	line_break,
+	link,
+	image,
+	langle,
+	escape,
+	entity,
+	autolink_url,
+	autolink_email,
+	autolink_www,
+	superscript,
+	quote,
+	math
 };
 
 static char_trigger markdown_char_ptrs[] = {
@@ -433,7 +432,7 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 		return 0;
 
 	/* scheme test */
-	*autolink = HOEDOWN_AUTOLINK_NONE;
+	*autolink = autolink_type::none;
 
 	/* try to find the beginning of an URI */
 	while (i < size && (isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
@@ -441,21 +440,21 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 
 	if (i > 1 && data[i] == '@') {
 		if ((j = is_mail_autolink(data + i, size - i)) != 0) {
-			*autolink = HOEDOWN_AUTOLINK_EMAIL;
+			*autolink = autolink_type::email;
 			return i + j;
 		}
 	}
 
 	if (i > 2 && data[i] == ':') {
-		*autolink = HOEDOWN_AUTOLINK_NORMAL;
+		*autolink = autolink_type::normal;
 		i++;
 	}
 
 	/* completing autolink test: no spacing or ' or " */
 	if (i >= size)
-		*autolink = HOEDOWN_AUTOLINK_NONE;
+		*autolink = autolink_type::none;
 
-	else if (*autolink) {
+	else if (*autolink != autolink_type::none) {
 		j = i;
 
 		while (i < size) {
@@ -469,7 +468,7 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 		if (i >= size) return 0;
 		if (i > j && data[i] == '>') return i + 1;
 		/* one of the forbidden chars has been found */
-		*autolink = HOEDOWN_AUTOLINK_NONE;
+		*autolink = autolink_type::none;
 	}
 
 	/* looking for something looking like a tag end */
@@ -635,7 +634,7 @@ parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 
 		if (data[i] == c && !_isspace(data[i - 1])) {
 
-			if (doc->ext_flags & HOEDOWN_EXT_NO_INTRA_EMPHASIS) {
+			if (any(doc->ext_flags & extensions::no_intra_emphasis)) {
 				if (i + 1 < size && isalnum(data[i + 1]))
 					continue;
 			}
@@ -643,7 +642,7 @@ parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 			work = newbuf(doc, BUFFER_SPAN);
 			parse_inline(work, doc, data, i);
 
-			if (doc->ext_flags & HOEDOWN_EXT_UNDERLINE && c == '_')
+			if (any(doc->ext_flags & extensions::underline) && c == '_')
 				r = doc->md->underline(*ob, buffer_span(work));
 			else
 				r = doc->md->emphasis(*ob, buffer_span(work));
@@ -705,7 +704,7 @@ parse_emph3(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 		if (data[i] != c || _isspace(data[i - 1]))
 			continue;
 
-		if (i + 2 < size && data[i + 1] == c && data[i + 2] == c && (doc->syntax_mask & HOEDOWN_SYNTAX_TRIPLE_EMPHASIS)) {
+		if (i + 2 < size && data[i + 1] == c && data[i + 2] == c && (any(doc->syntax_mask & syntax::triple_emphasis))) {
 			/* triple symbol found */
 			buffer *work = newbuf(doc, BUFFER_SPAN);
 
@@ -736,7 +735,7 @@ parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size,
 {
 	size_t i = delimsz;
 
-	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_MATH))
+	if (!(any(doc->syntax_mask & syntax::math)))
 		return 0;
 
 	/* find ending delimiter */
@@ -760,7 +759,7 @@ parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size,
 	/* if this is a $$ and MATH_EXPLICIT is not active,
 	 * guess whether displaymode should be enabled from the context */
 	i += delimsz;
-	if (delimsz == 2 && !(doc->ext_flags & HOEDOWN_EXT_MATH_EXPLICIT))
+	if (delimsz == 2 && !(any(doc->ext_flags & extensions::math_explicit)))
 		displaymode = is_empty_all(data - offset, offset) && is_empty_all(data + i, size - i);
 
 	/* call callback */
@@ -777,7 +776,7 @@ char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t si
 	uint8_t c = data[0];
 	size_t ret;
 
-	if (doc->ext_flags & HOEDOWN_EXT_NO_INTRA_EMPHASIS) {
+	if (any(doc->ext_flags & extensions::no_intra_emphasis)) {
 		if (offset > 0 && !_isspace(data[-1]) && data[-1] != '>' && data[-1] != '(')
 			return 0;
 	}
@@ -920,7 +919,7 @@ char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size
 	size_t w;
 
 	if (size > 1) {
-		if (data[1] == '\\' && (doc->ext_flags & HOEDOWN_EXT_MATH) &&
+		if (data[1] == '\\' && (any(doc->ext_flags & extensions::math)) &&
 			size > 2 && (data[2] == '(' || data[2] == '[')) {
 			const char *end = (data[2] == '[') ? "\\\\]" : "\\\\)";
 			w = parse_math(ob, doc, data, offset, size, end, 3, data[2] == '[');
@@ -965,18 +964,18 @@ char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t 
 static size_t
 char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
-	autolink_type altype = HOEDOWN_AUTOLINK_NONE;
+	autolink_type altype = autolink_type::none;
 	size_t end = tag_length(data, size, &altype);
 	bool ret = false;
 
 	if (end > 2) {
-		if ((doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) && altype != HOEDOWN_AUTOLINK_NONE) {
+		if ((any(doc->syntax_mask & syntax::autolink)) && altype != autolink_type::none) {
 			buffer *u_link = newbuf(doc, BUFFER_SPAN);
 			unscape_text(u_link, std::span<const uint8_t>(data + 1, end - 2));
 			ret = doc->md->autolink(*ob, buffer_span(u_link), altype);
 			popbuf(doc, BUFFER_SPAN);
 		}
-		else if (doc->syntax_mask & HOEDOWN_SYNTAX_RAW_HTML)
+		else if (any(doc->syntax_mask & syntax::raw_html))
 			ret = doc->md->raw_html(*ob, std::span<const uint8_t>(data, end));
 	}
 
@@ -990,12 +989,12 @@ char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	buffer *link, *link_url, *link_text;
 	size_t link_len, rewind;
 
-	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_LINK) || doc->in_link_body)
+	if (!(any(doc->syntax_mask & syntax::link)) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
 
-	if ((link_len = autolink__www(&rewind, link, data, offset, size, HOEDOWN_AUTOLINK_SHORT_DOMAINS)) > 0) {
+	if ((link_len = autolink__www(&rewind, link, data, offset, size, autolink_flags::short_domains)) > 0) {
 		link_url = newbuf(doc, BUFFER_SPAN);
 		HOEDOWN_BUFPUTSL(link_url, "http://");
 		buffer_put(link_url, link->data(), link->size());
@@ -1022,7 +1021,7 @@ char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, siz
 	buffer *link;
 	size_t link_len, rewind;
 
-	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) || doc->in_link_body)
+	if (!(any(doc->syntax_mask & syntax::autolink)) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
@@ -1033,7 +1032,7 @@ char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, siz
 		else
 			ob->clear();
 
-		doc->md->autolink(*ob, buffer_span(link), HOEDOWN_AUTOLINK_EMAIL);
+		doc->md->autolink(*ob, buffer_span(link), autolink_type::email);
 	}
 
 	popbuf(doc, BUFFER_SPAN);
@@ -1046,7 +1045,7 @@ char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	buffer *link;
 	size_t link_len, rewind;
 
-	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_AUTOLINK) || doc->in_link_body)
+	if (!(any(doc->syntax_mask & syntax::autolink)) || doc->in_link_body)
 		return 0;
 
 	link = newbuf(doc, BUFFER_SPAN);
@@ -1057,7 +1056,7 @@ char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 		else
 			ob->clear();
 
-		doc->md->autolink(*ob, buffer_span(link), HOEDOWN_AUTOLINK_NORMAL);
+		doc->md->autolink(*ob, buffer_span(link), autolink_type::normal);
 	}
 
 	popbuf(doc, BUFFER_SPAN);
@@ -1080,7 +1079,7 @@ static size_t
 char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	bool is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
-	bool is_footnote = (doc->ext_flags & HOEDOWN_EXT_FOOTNOTES && data[1] == '^');
+	bool is_footnote = (any(doc->ext_flags & extensions::footnotes) && data[1] == '^');
 	size_t i = 1, txt_e, link_b = 0, link_e = 0, title_b = 0, title_e = 0;
 	buffer *content = NULL;
 	buffer *link = NULL;
@@ -1091,8 +1090,8 @@ char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 	int qtype = 0;
 
 	/* checking whether the correct renderer exists */
-	if ((is_footnote && !(doc->syntax_mask & HOEDOWN_SYNTAX_FOOTNOTE_REF)) || (is_img && !(doc->syntax_mask & HOEDOWN_SYNTAX_IMAGE))
-		|| (!is_img && !is_footnote && !(doc->syntax_mask & HOEDOWN_SYNTAX_LINK)))
+	if ((is_footnote && !(any(doc->syntax_mask & syntax::footnote_ref))) || (is_img && !(any(doc->syntax_mask & syntax::image)))
+		|| (!is_img && !is_footnote && !(any(doc->syntax_mask & syntax::link))))
 		goto cleanup;
 
 	/* looking for the matching closing bracket */
@@ -1302,7 +1301,7 @@ char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, si
 	size_t sup_start, sup_len;
 	buffer *sup;
 
-	if (!(doc->syntax_mask & HOEDOWN_SYNTAX_SUPERSCRIPT))
+	if (!(any(doc->syntax_mask & syntax::superscript)))
 		return 0;
 
 	if (size < 2)
@@ -1340,7 +1339,7 @@ char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 		return parse_math(ob, doc, data, offset, size, "$$", 2, true);
 
 	/* single dollar allowed only with MATH_EXPLICIT flag */
-	if (doc->ext_flags & HOEDOWN_EXT_MATH_EXPLICIT)
+	if (any(doc->ext_flags & extensions::math_explicit))
 		return parse_math(ob, doc, data, offset, size, "$", 1, false);
 
 	return 0;
@@ -1463,7 +1462,7 @@ is_atxheader(document *doc, uint8_t *data, size_t size)
 	if (data[0] != '#')
 		return 0;
 
-	if (doc->ext_flags & HOEDOWN_EXT_SPACE_HEADERS) {
+	if (any(doc->ext_flags & extensions::space_headers)) {
 		size_t level = 0;
 
 		while (level < size && level < 6 && data[level] == '#')
@@ -1849,7 +1848,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 
 		pre = i;
 
-		if (doc->ext_flags & HOEDOWN_EXT_FENCED_CODE) {
+		if (any(doc->ext_flags & extensions::fenced_code)) {
 			if (is_codefence(data + beg + i, end - beg - i, NULL, NULL))
 				in_fence = !in_fence;
 		}
@@ -1870,9 +1869,9 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 			if (pre <= orgpre) {
 				/* if the following item has different list type, we end this list */
 				if (in_empty && (
-					((*flags & HOEDOWN_LIST_ORDERED) && has_next_uli) ||
-					(!(*flags & HOEDOWN_LIST_ORDERED) && has_next_oli)))
-					*flags |= HOEDOWN_LI_END;
+					((any(*flags & list_flags::ordered)) && has_next_uli) ||
+					(!(any(*flags & list_flags::ordered)) && has_next_oli)))
+					*flags |= list_flags::end;
 
 				break;
 			}
@@ -1884,7 +1883,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 		 * note that now we only require 1 space of indentation
 		 * to continue a list */
 		else if (in_empty && pre == 0) {
-			*flags |= HOEDOWN_LI_END;
+			*flags |= list_flags::end;
 			break;
 		}
 
@@ -1901,9 +1900,9 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 
 	/* render of li contents */
 	if (has_inside_empty)
-		*flags |= HOEDOWN_LI_BLOCK;
+		*flags |= list_flags::block;
 
-	if (*flags & HOEDOWN_LI_BLOCK) {
+	if (any(*flags & list_flags::block)) {
 		/* intermediate render of block li */
 		if (sublist && sublist < work->size()) {
 			parse_block(inter, doc, work->data(), sublist);
@@ -1943,7 +1942,7 @@ parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags fla
 		j = parse_listitem(work, doc, data + i, size - i, &flags);
 		i += j;
 
-		if (!j || (flags & HOEDOWN_LI_END))
+		if (!j || (any(flags & list_flags::end)))
 			break;
 	}
 
@@ -2298,7 +2297,7 @@ parse_table_header(
 			i++;
 
 		if (data[i] == ':') {
-			i++; column_data[col] |= HOEDOWN_TABLE_ALIGN_LEFT;
+			i++; column_data[col] |= table_flags::align_left;
 			dashes++;
 		}
 
@@ -2307,7 +2306,7 @@ parse_table_header(
 		}
 
 		if (i < under_end && data[i] == ':') {
-			i++; column_data[col] |= HOEDOWN_TABLE_ALIGN_RIGHT;
+			i++; column_data[col] |= table_flags::align_right;
 			dashes++;
 		}
 
@@ -2331,7 +2330,7 @@ parse_table_header(
 		header_end,
 		*columns,
 		column_data.data(),
-		HOEDOWN_TABLE_HEADER
+		table_flags::header
 	);
 
 	return under_end + 1;
@@ -2417,7 +2416,7 @@ parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 		if (is_atxheader(doc, txt_data, end))
 			beg += parse_atxheader(ob, doc, txt_data, end);
 
-		else if (data[beg] == '<' && (doc->syntax_mask & HOEDOWN_SYNTAX_HTML_BLOCK) &&
+		else if (data[beg] == '<' && (any(doc->syntax_mask & syntax::html_block)) &&
 				(i = parse_htmlblock(ob, doc, txt_data, end, true)) != 0)
 			beg += i;
 
@@ -2433,25 +2432,25 @@ parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 			beg++;
 		}
 
-		else if ((doc->ext_flags & HOEDOWN_EXT_FENCED_CODE) != 0 &&
+		else if (any(doc->ext_flags & extensions::fenced_code) &&
 			(i = parse_fencedcode(ob, doc, txt_data, end)) != 0)
 			beg += i;
 
-		else if ((doc->ext_flags & HOEDOWN_EXT_TABLES) != 0 &&
+		else if (any(doc->ext_flags & extensions::tables) &&
 			(i = parse_table(ob, doc, txt_data, end)) != 0)
 			beg += i;
 
 		else if (prefix_quote(txt_data, end))
 			beg += parse_blockquote(ob, doc, txt_data, end);
 
-		else if (!(doc->ext_flags & HOEDOWN_EXT_DISABLE_INDENTED_CODE) && prefix_code(txt_data, end))
+		else if (!(any(doc->ext_flags & extensions::disable_indented_code)) && prefix_code(txt_data, end))
 			beg += parse_blockcode(ob, doc, txt_data, end);
 
 		else if (prefix_uli(txt_data, end))
 			beg += parse_list(ob, doc, txt_data, end, static_cast<list_flags>(0));
 
 		else if (prefix_oli(txt_data, end))
-			beg += parse_list(ob, doc, txt_data, end, HOEDOWN_LIST_ORDERED);
+			beg += parse_list(ob, doc, txt_data, end, list_flags::ordered);
 
 		else
 			beg += parse_paragraph(ob, doc, txt_data, end);
@@ -2746,48 +2745,48 @@ document_new(
 
 	memset(doc->active_char, 0x0, 256);
 
-	if ((extensions & HOEDOWN_EXT_UNDERLINE) && (doc->syntax_mask & HOEDOWN_SYNTAX_UNDERLINE)) {
-		doc->active_char['_'] = MD_CHAR_EMPHASIS;
+	if (any(extensions & extensions::underline) && any(doc->syntax_mask & syntax::underline)) {
+		doc->active_char['_'] = static_cast<uint8_t>(markdown_char::emphasis);
 	}
 
-	if (doc->syntax_mask & (HOEDOWN_SYNTAX_EMPHASIS | HOEDOWN_SYNTAX_DOUBLE_EMPHASIS | HOEDOWN_SYNTAX_TRIPLE_EMPHASIS)) {
-		doc->active_char['*'] = MD_CHAR_EMPHASIS;
-		doc->active_char['_'] = MD_CHAR_EMPHASIS;
-		if (extensions & HOEDOWN_EXT_STRIKETHROUGH)
-			doc->active_char['~'] = MD_CHAR_EMPHASIS;
-		if (extensions & HOEDOWN_EXT_HIGHLIGHT)
-			doc->active_char['='] = MD_CHAR_EMPHASIS;
+	if (any(doc->syntax_mask & (syntax::emphasis | syntax::double_emphasis | syntax::triple_emphasis))) {
+		doc->active_char['*'] = static_cast<uint8_t>(markdown_char::emphasis);
+		doc->active_char['_'] = static_cast<uint8_t>(markdown_char::emphasis);
+		if (any(extensions & extensions::strikethrough))
+			doc->active_char['~'] = static_cast<uint8_t>(markdown_char::emphasis);
+		if (any(extensions & extensions::highlight))
+			doc->active_char['='] = static_cast<uint8_t>(markdown_char::emphasis);
 	}
 
-	if (doc->syntax_mask & HOEDOWN_SYNTAX_CODESPAN)
-		doc->active_char['`'] = MD_CHAR_CODESPAN;
+	if (any(doc->syntax_mask & syntax::code_span))
+		doc->active_char['`'] = static_cast<uint8_t>(markdown_char::code_span);
 
-	if (doc->syntax_mask & HOEDOWN_SYNTAX_LINEBREAK)
-		doc->active_char['\n'] = MD_CHAR_LINEBREAK;
+	if (any(doc->syntax_mask & syntax::line_break))
+		doc->active_char['\n'] = static_cast<uint8_t>(markdown_char::line_break);
 
-	if (doc->syntax_mask & (HOEDOWN_SYNTAX_IMAGE | HOEDOWN_SYNTAX_LINK | HOEDOWN_SYNTAX_FOOTNOTES | HOEDOWN_SYNTAX_FOOTNOTE_REF)) {
-		doc->active_char['['] = MD_CHAR_LINK;
-		doc->active_char['!'] = MD_CHAR_IMAGE;
+	if (any(doc->syntax_mask & (syntax::image | syntax::link | syntax::footnotes | syntax::footnote_ref))) {
+		doc->active_char['['] = static_cast<uint8_t>(markdown_char::link);
+		doc->active_char['!'] = static_cast<uint8_t>(markdown_char::image);
 	}
 
-	doc->active_char['<'] = MD_CHAR_LANGLE;
-	doc->active_char['\\'] = MD_CHAR_ESCAPE;
-	doc->active_char['&'] = MD_CHAR_ENTITY;
+	doc->active_char['<'] = static_cast<uint8_t>(markdown_char::langle);
+	doc->active_char['\\'] = static_cast<uint8_t>(markdown_char::escape);
+	doc->active_char['&'] = static_cast<uint8_t>(markdown_char::entity);
 
-	if (extensions & HOEDOWN_EXT_AUTOLINK) {
-		doc->active_char[':'] = MD_CHAR_AUTOLINK_URL;
-		doc->active_char['@'] = MD_CHAR_AUTOLINK_EMAIL;
-		doc->active_char['w'] = MD_CHAR_AUTOLINK_WWW;
+	if (any(extensions & extensions::autolink)) {
+		doc->active_char[':'] = static_cast<uint8_t>(markdown_char::autolink_url);
+		doc->active_char['@'] = static_cast<uint8_t>(markdown_char::autolink_email);
+		doc->active_char['w'] = static_cast<uint8_t>(markdown_char::autolink_www);
 	}
 
-	if (extensions & HOEDOWN_EXT_SUPERSCRIPT)
-		doc->active_char['^'] = MD_CHAR_SUPERSCRIPT;
+	if (any(extensions & extensions::superscript))
+		doc->active_char['^'] = static_cast<uint8_t>(markdown_char::superscript);
 
-	if (extensions & HOEDOWN_EXT_QUOTE)
-		doc->active_char['"'] = MD_CHAR_QUOTE;
+	if (any(extensions & extensions::quote))
+		doc->active_char['"'] = static_cast<uint8_t>(markdown_char::quote);
 
-	if (extensions & HOEDOWN_EXT_MATH)
-		doc->active_char['$'] = MD_CHAR_MATH;
+	if (any(extensions & extensions::math))
+		doc->active_char['$'] = static_cast<uint8_t>(markdown_char::math);
 
 	/* Extension data */
 	doc->ext_flags = extensions;
@@ -2815,7 +2814,7 @@ document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
 	/* reset the references table */
 	memset(&doc->refs, 0x0, REF_TABLE_SIZE * sizeof(void *));
 
-	footnotes_enabled = doc->ext_flags & HOEDOWN_EXT_FOOTNOTES;
+	footnotes_enabled = any(doc->ext_flags & extensions::footnotes);
 
 	/* reset the footnotes lists */
 	if (footnotes_enabled) {

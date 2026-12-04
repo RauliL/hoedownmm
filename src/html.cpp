@@ -22,7 +22,7 @@ struct html_renderer::impl {
 	int level_offset = 0;
 	int nesting_level = 0;
 
-	bool xhtml() const { return (flags & HOEDOWN_HTML_USE_XHTML) != 0; }
+	bool xhtml() const { return any(flags & html_flags::use_xhtml); }
 };
 
 class toc_renderer : public html_renderer {
@@ -43,7 +43,7 @@ html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 	bool closed = false;
 
 	if (size < 3 || data[0] != '<')
-		return HOEDOWN_HTML_TAG_NONE;
+		return html_tag::none;
 
 	i = 1;
 
@@ -57,16 +57,16 @@ html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 			break;
 
 		if (data[i] != *tagname)
-			return HOEDOWN_HTML_TAG_NONE;
+			return html_tag::none;
 	}
 
 	if (i == size)
-		return HOEDOWN_HTML_TAG_NONE;
+		return html_tag::none;
 
 	if (isspace(data[i]) || data[i] == '>')
-		return closed ? HOEDOWN_HTML_TAG_CLOSE : HOEDOWN_HTML_TAG_OPEN;
+		return closed ? html_tag::close : html_tag::open;
 
-	return HOEDOWN_HTML_TAG_NONE;
+	return html_tag::none;
 }
 
 /********************
@@ -82,7 +82,7 @@ html_renderer::autolink(buffer &out, std::span<const uint8_t> link, autolink_typ
 		return false;
 
 	HOEDOWN_BUFPUTSL(ob, "<a href=\"");
-	if (type == HOEDOWN_AUTOLINK_EMAIL)
+	if (type == autolink_type::email)
 		HOEDOWN_BUFPUTSL(ob, "mailto:");
 	escape_href(ob, link.data(), link.size());
 
@@ -296,9 +296,9 @@ html_renderer::list(buffer &out, std::span<const uint8_t> content, list_flags fl
 	if (!impl_->emit_blocks) return;
 
 	if (ob->size()) buffer_putc(ob, '\n');
-	buffer_put(ob, (const uint8_t *)(flags & HOEDOWN_LIST_ORDERED ? "<ol>\n" : "<ul>\n"), 5);
+	buffer_put(ob, (const uint8_t *)(any(flags & list_flags::ordered) ? "<ol>\n" : "<ul>\n"), 5);
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
-	buffer_put(ob, (const uint8_t *)(flags & HOEDOWN_LIST_ORDERED ? "</ol>\n" : "</ul>\n"), 6);
+	buffer_put(ob, (const uint8_t *)(any(flags & list_flags::ordered) ? "</ol>\n" : "</ul>\n"), 6);
 }
 
 void
@@ -337,7 +337,7 @@ html_renderer::paragraph(buffer &out, std::span<const uint8_t> content)
 		return;
 
 	HOEDOWN_BUFPUTSL(ob, "<p>");
-	if (impl_->flags & HOEDOWN_HTML_HARD_WRAP) {
+	if (any(impl_->flags & html_flags::hard_wrap)) {
 		size_t org;
 		while (i < content.size()) {
 			org = i;
@@ -445,12 +445,12 @@ html_renderer::raw_html(buffer &out, std::span<const uint8_t> text)
 
 	/* ESCAPE overrides SKIP_HTML. It doesn't look to see if
 	 * there are any valid tags, just escapes all of them. */
-	if((impl_->flags & HOEDOWN_HTML_ESCAPE) != 0) {
+	if (any(impl_->flags & html_flags::escape)) {
 		escape_html(ob, text.data(), text.size(), false);
 		return true;
 	}
 
-	if ((impl_->flags & HOEDOWN_HTML_SKIP_HTML) != 0)
+	if (any(impl_->flags & html_flags::skip_html))
 		return true;
 
 	buffer_put(ob, text.data(), text.size());
@@ -510,22 +510,22 @@ html_renderer::table_cell(buffer &out, std::span<const uint8_t> content, table_f
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
-	if (flags & HOEDOWN_TABLE_HEADER) {
+	if (any(flags & table_flags::header)) {
 		HOEDOWN_BUFPUTSL(ob, "<th");
 	} else {
 		HOEDOWN_BUFPUTSL(ob, "<td");
 	}
 
-	switch (flags & HOEDOWN_TABLE_ALIGNMASK) {
-	case HOEDOWN_TABLE_ALIGN_CENTER:
+	switch (flags & table_flags::align_mask) {
+	case table_flags::align_center:
 		HOEDOWN_BUFPUTSL(ob, " style=\"text-align: center\">");
 		break;
 
-	case HOEDOWN_TABLE_ALIGN_LEFT:
+	case table_flags::align_left:
 		HOEDOWN_BUFPUTSL(ob, " style=\"text-align: left\">");
 		break;
 
-	case HOEDOWN_TABLE_ALIGN_RIGHT:
+	case table_flags::align_right:
 		HOEDOWN_BUFPUTSL(ob, " style=\"text-align: right\">");
 		break;
 
@@ -536,7 +536,7 @@ html_renderer::table_cell(buffer &out, std::span<const uint8_t> content, table_f
 	if (!content.empty())
 		buffer_put(ob, content.data(), content.size());
 
-	if (flags & HOEDOWN_TABLE_HEADER) {
+	if (any(flags & table_flags::header)) {
 		HOEDOWN_BUFPUTSL(ob, "</th>\n");
 	} else {
 		HOEDOWN_BUFPUTSL(ob, "</td>\n");
@@ -639,24 +639,24 @@ syntax
 html_renderer::enabled() const
 {
 	syntax mask =
-		HOEDOWN_SYNTAX_EMPHASIS |
-		HOEDOWN_SYNTAX_DOUBLE_EMPHASIS |
-		HOEDOWN_SYNTAX_TRIPLE_EMPHASIS |
-		HOEDOWN_SYNTAX_UNDERLINE |
-		HOEDOWN_SYNTAX_CODESPAN |
-		HOEDOWN_SYNTAX_LINEBREAK |
-		HOEDOWN_SYNTAX_LINK |
-		HOEDOWN_SYNTAX_IMAGE |
-		HOEDOWN_SYNTAX_AUTOLINK |
-		HOEDOWN_SYNTAX_RAW_HTML |
-		HOEDOWN_SYNTAX_SUPERSCRIPT |
-		HOEDOWN_SYNTAX_MATH |
-		HOEDOWN_SYNTAX_FOOTNOTE_REF |
-		HOEDOWN_SYNTAX_FOOTNOTES |
-		HOEDOWN_SYNTAX_HTML_BLOCK;
+		syntax::emphasis |
+		syntax::double_emphasis |
+		syntax::triple_emphasis |
+		syntax::underline |
+		syntax::code_span |
+		syntax::line_break |
+		syntax::link |
+		syntax::image |
+		syntax::autolink |
+		syntax::raw_html |
+		syntax::superscript |
+		syntax::math |
+		syntax::footnote_ref |
+		syntax::footnotes |
+		syntax::html_block;
 
-	if ((impl_->flags & HOEDOWN_HTML_SKIP_HTML) || (impl_->flags & HOEDOWN_HTML_ESCAPE))
-		mask &= ~HOEDOWN_SYNTAX_HTML_BLOCK;
+	if ((any(impl_->flags & html_flags::skip_html)) || (any(impl_->flags & html_flags::escape)))
+		mask &= ~syntax::html_block;
 
 	return mask;
 }
@@ -673,13 +673,13 @@ html_renderer::~html_renderer() = default;
 syntax
 toc_renderer::enabled() const
 {
-	return HOEDOWN_SYNTAX_EMPHASIS |
-		HOEDOWN_SYNTAX_DOUBLE_EMPHASIS |
-		HOEDOWN_SYNTAX_TRIPLE_EMPHASIS |
-		HOEDOWN_SYNTAX_UNDERLINE |
-		HOEDOWN_SYNTAX_CODESPAN |
-		HOEDOWN_SYNTAX_LINK |
-		HOEDOWN_SYNTAX_SUPERSCRIPT;
+	return syntax::emphasis |
+		syntax::double_emphasis |
+		syntax::triple_emphasis |
+		syntax::underline |
+		syntax::code_span |
+		syntax::link |
+		syntax::superscript;
 }
 
 toc_renderer::toc_renderer(int nesting_level)
