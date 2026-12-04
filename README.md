@@ -1,104 +1,137 @@
-Hoedown
-=======
+# hoedownmm
 
-[![Build Status](https://travis-ci.org/hoedown/hoedown.png?branch=master)](https://travis-ci.org/hoedown/hoedown)
+hoedownmm is a C++20 Markdown library and a hard fork of [Hoedown]. Hoedown
+was a fork of [Sundown], which came from Natacha Porté's [Upskirt].
 
-`Hoedown` is a revived fork of [Sundown](https://github.com/vmg/sundown),
-the Markdown parser based on the original code of the
-[Upskirt library](http://fossil.instinctive.eu/libupskirt/index)
-by Natacha Porté.
+The parser and the included HTML renderer follow that lineage. The public API
+is C++, in namespace `hoedown`, and the headers live in `include/hoedownmm/`.
 
-Features
---------
+## Features
 
-*	**Fully standards compliant**
+* **Markdown test suite.** The library passes the official Markdown v1.0.0 and
+  v1.0.3 tests, plus the extra cases under `test/`.
 
-	`Hoedown` passes out of the box the official Markdown v1.0.0 and v1.0.3
-	test suites, and has been extensively tested with additional corner cases
-	to make sure its output is as sane as possible at all times.
+* **Optional extensions.** Tables, fenced code blocks, footnotes, autolinks,
+  strikethrough, underline, highlight, quotes, superscript, and math can be
+  enabled individually. A few flags change emphasis, header, and indented-code
+  parsing.
 
-*	**Massive extension support**
+* **UTF-8.** Parsing and HTML generation are UTF-8 aware. See [Unicode
+  character handling](#unicode-character-handling) for what that includes.
 
-	`Hoedown` has optional support for several (unofficial) Markdown extensions,
-	such as non-strict emphasis, fenced code blocks, tables, autolinks,
-	strikethrough and more.
+* **HTML is not sanitized.** Raw HTML in a document is passed through.
+  `html_flags::escape` escapes it, and `html_flags::skip_html` strips it. For
+  untrusted documents, run the output through a HTML sanitizer.
 
-*	**UTF-8 aware**
+* **Custom renderers.** Rendering is a virtual `hoedown::renderer`. Override
+  the nodes you want to emit, and report the constructs you implement from
+  `enabled()`. `html_renderer` writes HTML, `make_toc_renderer` writes a table
+  of contents, and `html_smartypants` applies SmartyPants to an HTML snippet.
 
-	`Hoedown` is fully UTF-8 aware, both when parsing the source document and when
-	generating the resulting (X)HTML code.
+* **Nesting limit.** The parser stops at a caller-chosen block nesting depth,
+  which keeps deeply nested input from growing the stack without bound.
 
-*	**Tested & Ready to be used on production**
+The library depends only on the C++ standard library. The test runner fetches
+[nlohmann/json](https://github.com/nlohmann/json) when this repository is
+configured as the top-level CMake project.
 
-	`Hoedown` has been extensively security audited, and includes protection against
-	all possible DOS attacks (stack overflows, out of memory situations, malformed
-	Markdown syntax...).
+[Hoedown]: https://github.com/hoedown/hoedown
+[Sundown]: https://github.com/vmg/sundown
+[Upskirt]: http://fossil.instinctive.eu/libupskirt/index
 
-	We've worked very hard to make `Hoedown` never leak or crash under *any* input.
+## Build
 
-	**Warning**: `Hoedown` doesn't validate or post-process the HTML in Markdown documents.
-	Unless you use `HTML_ESCAPE` or `HTML_SKIP`, you should strongly consider using a
-	good post-processor in conjunction with Hoedown to prevent client-side attacks.
+CMake 3.16 or newer and a C++20 compiler are required.
 
-*	**Customizable renderers**
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build
+```
 
-	`Hoedown` is not stuck with XHTML output: the Markdown parser of the library
-	is decoupled from the renderer, so it's trivial to extend the library with
-	custom renderers. A fully functional (X)HTML renderer is included.
+That builds the static library `hoedownmm`, the `hoedown` and `smartypants`
+tools, and the `runner` test program. `ctest` runs the Markdown suite.
 
-*	**Optimized for speed**
+```sh
+cmake --install build
+```
 
-	`Hoedown` is written in C, with a special emphasis on performance. When wrapped
-	on a dynamic language such as Python or Ruby, it has shown to be up to 40
-	times faster than other native alternatives.
+The install step copies the library and the headers in `include/hoedownmm/`.
 
-*	**Zero-dependency**
+## Library
 
-	`Hoedown` is a zero-dependency library composed of some `.c` files and their
-	headers. No dependencies, no bullshit. Only standard C99 that builds everywhere.
+Link `hoedownmm` and include the public headers:
 
-*	**Additional features**
+| Header | Contents |
+| --- | --- |
+| `<hoedownmm/document.hpp>` | Parser, `renderer`, extension and syntax flags |
+| `<hoedownmm/html.hpp>` | `html_renderer`, table of contents, SmartyPants |
+| `<hoedownmm/buffer.hpp>` | `hoedown::buffer`, an alias for `std::vector<std::uint8_t>` |
+| `<hoedownmm/version.hpp>` | `hoedown::version` |
 
-	`Hoedown` comes with a fully functional implementation of SmartyPants,
-	a separate autolinker, escaping utilities, buffers and stacks.
+`version.hpp` is generated from `version.hpp.in` when CMake configures the project.
 
-Bindings
---------
+```cpp
+#include <hoedownmm/html.hpp>
 
-You can see a community-maintained list of `Hoedown` bindings at
-[the wiki](https://github.com/hoedown/hoedown/wiki/Bindings). There is also a
-[migration guide](https://github.com/hoedown/hoedown/wiki/Migration-Guide)
-available for authors of Sundown bindings.
+#include <cstdint>
+#include <iostream>
+#include <memory>
+#include <string>
 
-Help us
--------
+int main()
+{
+  using namespace hoedown;
 
-`Hoedown` is all about security. If you find a (potential) security vulnerability in the
-library, or a way to make it crash through malicious input, please report it to us by
-emailing the private [Hoedown Security](mailto:hoedown-security@googlegroups.com)
-mailing list. The `Hoedown` security team will review the vulnerability and work with you
-to reproduce and resolve it.
+  document *doc = document_new(
+    std::make_unique<html_renderer>(html_flags::escape, 0),
+    extensions::tables | extensions::fenced_code,
+    16
+  );
 
-Unicode character handling
---------------------------
+  const std::string markdown = "# Hello\n\nA `code` span.\n";
+  buffer output;
+  document_render(
+    doc,
+    &output,
+    reinterpret_cast<const std::uint8_t *>(markdown.data()),
+    markdown.size()
+  );
+  document_free(doc);
 
-Given that the Markdown spec makes no provision for Unicode character handling, `Hoedown`
-takes a conservative approach towards deciding which extended characters trigger Markdown
-features:
+  std::cout.write(
+    reinterpret_cast<const char *>(output.data()),
+    static_cast<std::streamsize>(output.size())
+  );
+}
+```
 
-*	Punctuation characters outside of the U+007F codepoint are not handled as punctuation.
-	They are considered as normal, in-word characters for word-boundary checks.
+A custom renderer derives from `hoedown::renderer`. `enabled()` returns the
+`syntax` bits the parser may recognize. Span methods return `false` to leave
+that match as source text. Block methods that stay at the default write
+nothing.
 
-*	Whitespace characters outside of the U+007F codepoint are not considered as
-	whitespace. They are considered as normal, in-word characters for word-boundary checks.
+## Tools
 
-Install
--------
+`hoedown` reads Markdown from a file, or from standard input, and writes HTML
+to standard output. `hoedown --help` lists the extension and HTML flags.
+`smartypants` applies SmartyPants to HTML.
 
-Just typing `make` will build `Hoedown` into a dynamic library and create the `hoedown`
-and `smartypants` executables, which are command-line tools to render Markdown to HTML
-and perform SmartyPants, respectively.
+```sh
+./build/hoedown --tables README.md
+./build/smartypants page.html
+```
 
-If you are using [CocoaPods](http://cocoapods.org), just add the line `pod 'hoedown'` to your Podfile and call `pod install`.
+## Unicode character handling
 
-Or, if you prefer, you can just throw the files at `src` into your project.
+The Markdown spec says nothing about Unicode character classes. hoedownmm only
+treats ASCII as punctuation and whitespace when it checks word boundaries:
+
+* Punctuation outside U+007F is an ordinary in-word character.
+* Whitespace outside U+007F is an ordinary in-word character.
+
+## License
+
+The license is the ISC-style grant in [LICENSE](LICENSE), with copyrights held
+by Natacha Porté, Vicent Martí, Xavier Mendez, Devin Torres, and the Hoedown
+authors.
