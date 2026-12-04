@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(
   hoedownmm
   VERSION
-    3.0.7
+    1.0.0
   DESCRIPTION
     "Standards compliant, fast, secure markdown processing library in C++"
   HOMEPAGE_URL
