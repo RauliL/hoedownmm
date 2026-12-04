@@ -179,7 +179,8 @@ main(int argc, char **argv)
 	if (data.filename) {
 		file = open_input(data.filename);
 		if (!file) {
-			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, strerror(errno));
+			char message[128];
+			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
 			return 5;
 		}
 	}

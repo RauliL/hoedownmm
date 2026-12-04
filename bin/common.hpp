@@ -11,6 +11,20 @@
 
 #define count_of(arr) (sizeof(arr)/sizeof(0[arr]))
 
+inline const char *
+errno_message(char *buffer, size_t size)
+{
+#ifdef _MSC_VER
+	if (strerror_s(buffer, size, errno) != 0)
+		return "Unknown error";
+	return buffer;
+#else
+	(void)buffer;
+	(void)size;
+	return std::strerror(errno);
+#endif
+}
+
 inline FILE *
 open_input(const char *filename)
 {
