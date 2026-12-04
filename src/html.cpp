@@ -21,8 +21,6 @@ struct html_renderer::impl {
 	int current_level = 0;
 	int level_offset = 0;
 	int nesting_level = 0;
-
-	bool xhtml() const { return any(flags & html_flags::use_xhtml); }
 };
 
 class toc_renderer : public html_renderer {
@@ -242,7 +240,7 @@ html_renderer::line_break(buffer &out)
 {
 	buffer *ob = &out;
 
-	buffer_puts(ob, impl_->xhtml() ? "<br/>\n" : "<br>\n");
+	HOEDOWN_BUFPUTSL(ob, "<br>\n");
 	return true;
 }
 
@@ -412,7 +410,7 @@ html_renderer::rule(buffer &out)
 	if (!impl_->emit_blocks) return;
 
 	if (ob->size()) buffer_putc(ob, '\n');
-	buffer_puts(ob, impl_->xhtml() ? "<hr/>\n" : "<hr>\n");
+	HOEDOWN_BUFPUTSL(ob, "<hr>\n");
 }
 
 bool
@@ -433,7 +431,7 @@ html_renderer::image(buffer &out, std::span<const uint8_t> link, std::span<const
 		HOEDOWN_BUFPUTSL(ob, "\" title=\"");
 		escape_html(ob, title.data(), title.size(), false); }
 
-	buffer_puts(ob, impl_->xhtml() ? "\"/>" : "\">");
+	HOEDOWN_BUFPUTSL(ob, "\">");
 	return true;
 }
 
@@ -573,7 +571,7 @@ html_renderer::footnotes(buffer &out, std::span<const uint8_t> content)
 
 	if (ob->size()) buffer_putc(ob, '\n');
 	HOEDOWN_BUFPUTSL(ob, "<div class=\"footnotes\">\n");
-	buffer_puts(ob, impl_->xhtml() ? "<hr/>\n" : "<hr>\n");
+	HOEDOWN_BUFPUTSL(ob, "<hr>\n");
 	HOEDOWN_BUFPUTSL(ob, "<ol>\n");
 
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());

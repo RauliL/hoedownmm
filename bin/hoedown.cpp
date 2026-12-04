@@ -65,7 +65,6 @@ static struct html_flag_info html_flags_info[] = {
 	{html_flags::skip_html, "skip-html", "Strip all HTML tags."},
 	{html_flags::escape, "escape", "Escape all HTML."},
 	{html_flags::hard_wrap, "hard-wrap", "Render each linebreak as <br>."},
-	{html_flags::use_xhtml, "xhtml", "Render XHTML."},
 };
 
 static const char *category_prefix = "all-";
@@ -95,8 +94,8 @@ print_help(const char *basename)
 	printf("Main options:\n");
 	print_option('n', "max-nesting=N", "Maximum level of block nesting parsed. Default is " str(DEF_MAX_NESTING) ".");
 	print_option('t', "toc-level=N", "Maximum level for headers included in the TOC. Zero disables TOC (the default).");
-	print_option(  0, "html", "Render (X)HTML. The default.");
-	print_option(  0, "html-toc", "Render the Table of Contents in (X)HTML.");
+	print_option(  0, "html", "Render HTML. The default.");
+	print_option(  0, "html-toc", "Render the Table of Contents in HTML.");
 	print_option('T', "time", "Show time spent in rendering.");
 	print_option('i', "input-unit=N", "Reading block size. Default is " str(DEF_IUNIT) ".");
 	print_option('o', "output-unit=N", "Writing block size. Default is " str(DEF_OUNIT) ".");

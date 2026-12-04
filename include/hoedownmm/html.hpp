@@ -12,8 +12,7 @@ namespace hoedown {
 enum class html_flags : unsigned {
 	skip_html = (1 << 0),
 	escape = (1 << 1),
-	hard_wrap = (1 << 2),
-	use_xhtml = (1 << 3)
+	hard_wrap = (1 << 2)
 };
 
 class html_renderer : public renderer {

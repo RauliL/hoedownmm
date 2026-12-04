@@ -77,7 +77,6 @@ constexpr named_html_flag html_options[] = {
 	{"skip-html", html_flags::skip_html},
 	{"escape", html_flags::escape},
 	{"hard-wrap", html_flags::hard_wrap},
-	{"xhtml", html_flags::use_xhtml},
 };
 
 [[noreturn]] void fail(const std::string &message)
