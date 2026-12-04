@@ -93,7 +93,7 @@ int main()
   buffer output;
   document_render(
     doc,
-    &output,
+    output,
     reinterpret_cast<const std::uint8_t *>(markdown.data()),
     markdown.size()
   );

@@ -423,7 +423,7 @@ main(int argc, char **argv)
 	document = document_new(std::move(renderer), data.extension_flags, data.max_nesting);
 
 	t1 = clock();
-	document_render(document, ob, ib->data(), ib->size());
+	document_render(document, *ob, ib->data(), ib->size());
 	t2 = clock();
 
 	/* Cleanup */

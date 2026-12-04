@@ -243,7 +243,7 @@ std::string render_markdown(const std::string &markdown, const settings &options
 		std::move(renderer), options.extension_flags, options.max_nesting));
 	buffer out;
 	auto *data = reinterpret_cast<const std::uint8_t *>(markdown.data());
-	document_render(doc.get(), &out, data, markdown.size());
+	document_render(doc.get(), out, data, markdown.size());
 	if (out.empty())
 		return {};
 	return std::string(reinterpret_cast<const char *>(out.data()), out.size());

@@ -2797,7 +2797,7 @@ document_new(
 }
 
 void
-document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
+document_render(document *doc, buffer &ob, const uint8_t *data, size_t size)
 {
 	static const uint8_t UTF8_BOM[] = {0xEF, 0xBB, 0xBF};
 
@@ -2855,24 +2855,24 @@ document_render(document *doc, buffer *ob, const uint8_t *data, size_t size)
 		}
 
 	/* pre-grow the output buffer to minimize allocations */
-	buffer_grow(ob, text->size() + (text->size() >> 1));
+	buffer_grow(&ob, text->size() + (text->size() >> 1));
 
 	/* second pass: actual rendering */
-	doc->md->document_header(*ob);
+	doc->md->document_header(ob);
 
 	if (text->size()) {
 		/* adding a final newline if not already present */
 		if (text->data()[text->size() - 1] != '\n' &&  text->data()[text->size() - 1] != '\r')
 			buffer_putc(text, '\n');
 
-		parse_block(ob, doc, text->data(), text->size());
+		parse_block(&ob, doc, text->data(), text->size());
 	}
 
 	/* footnotes */
 	if (footnotes_enabled)
-		parse_footnote_list(ob, doc, &doc->footnotes_used);
+		parse_footnote_list(&ob, doc, &doc->footnotes_used);
 
-	doc->md->document_footer(*ob);
+	doc->md->document_footer(ob);
 
 	/* clean-up */
 	buffer_free(text);

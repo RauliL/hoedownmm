@@ -156,7 +156,7 @@ document *document_new(
 );
 
 /* document_render: render regular Markdown using the document processor */
-void document_render(document *doc, buffer *ob, const std::uint8_t *data, std::size_t size);
+void document_render(document *doc, buffer &ob, const std::uint8_t *data, std::size_t size);
 
 /* document_free: deallocate a document processor instance */
 void document_free(document *doc);
