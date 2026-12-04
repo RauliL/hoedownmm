@@ -90,7 +90,7 @@ parse_options(
 		char *arg = argv[i];
 
 		if (arg[0] == '-' && arg[1]) {
-			char *next_arg = (i+1 < argc) ? argv[i+1] : NULL;
+			char *next_arg = (i+1 < argc) ? argv[i+1] : nullptr;
 
 			if (arg[1] == '-' && !arg[2]) {
 				/* '--' signals end of options */

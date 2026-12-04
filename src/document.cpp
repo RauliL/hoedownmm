@@ -104,7 +104,7 @@ enum class markdown_char : uint8_t {
 };
 
 static char_trigger markdown_char_ptrs[] = {
-	NULL,
+	nullptr,
 	&char_emphasis,
 	&char_codespan,
 	&char_linebreak,
@@ -218,22 +218,22 @@ add_link_ref(
 	return ref;
 }
 
-static struct link_ref *
-find_link_ref(struct link_ref **references, uint8_t *name, size_t length)
+static link_ref *
+find_link_ref(link_ref **references, std::uint8_t *name, std::size_t length)
 {
 	unsigned int hash = hash_link_ref(name, length);
-	struct link_ref *ref = NULL;
+	link_ref *ref = nullptr;
 
 	ref = references[hash % REF_TABLE_SIZE];
 
-	while (ref != NULL) {
+	while (ref) {
 		if (ref->id == hash)
 			return ref;
 
 		ref = ref->next;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 static void
@@ -266,12 +266,12 @@ create_footnote_ref(struct footnote_list */*list*/, const uint8_t *name, size_t 
 }
 
 static bool
-add_footnote_ref(struct footnote_list *list, struct footnote_ref *ref)
+add_footnote_ref(footnote_list *list, footnote_ref *ref)
 {
-	struct footnote_item *item = new footnote_item{};
+	footnote_item *item = new footnote_item{};
 	item->ref = ref;
 
-	if (list->head == NULL) {
+	if (!list->head) {
 		list->head = list->tail = item;
 	} else {
 		list->tail->next = item;
@@ -282,25 +282,25 @@ add_footnote_ref(struct footnote_list *list, struct footnote_ref *ref)
 	return true;
 }
 
-static struct footnote_ref *
-find_footnote_ref(struct footnote_list *list, uint8_t *name, size_t length)
+static footnote_ref *
+find_footnote_ref(footnote_list *list, std::uint8_t *name, std::size_t length)
 {
 	unsigned int hash = hash_link_ref(name, length);
-	struct footnote_item *item = NULL;
+	footnote_item *item = nullptr;
 
 	item = list->head;
 
-	while (item != NULL) {
+	while (item) {
 		if (item->ref->id == hash)
 			return item->ref;
 		item = item->next;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 static void
-free_footnote_ref(struct footnote_ref *ref)
+free_footnote_ref(footnote_ref *ref)
 {
 	delete ref;
 }
@@ -950,7 +950,7 @@ char_escape(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_
 			if (w) return w;
 		}
 
-		if (strchr(escape_chars, data[1]) == NULL)
+		if (!std::strchr(escape_chars, data[1]))
 			return 0;
 
 		doc->md->text(*ob, std::span<const uint8_t>(data + 1, 1));
@@ -1105,10 +1105,10 @@ char_link(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t 
 	bool is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
 	bool is_footnote = (any(doc->ext_flags & extensions::footnotes) && data[1] == '^');
 	size_t i = 1, txt_e, link_b = 0, link_e = 0, title_b = 0, title_e = 0;
-	buffer *content = NULL;
-	buffer *link = NULL;
-	buffer *title = NULL;
-	buffer *u_link = NULL;
+	buffer *content = nullptr;
+	buffer *link = nullptr;
+	buffer *title = nullptr;
+	buffer *u_link = nullptr;
 	size_t org_work_size = doc->work_bufs[BUFFER_SPAN].used;
 	bool ret = false, in_title = false;
 	int qtype = 0;
@@ -1873,7 +1873,7 @@ parse_listitem(buffer *ob, document::impl *doc, uint8_t *data, size_t size, list
 		pre = i;
 
 		if (any(doc->ext_flags & extensions::fenced_code)) {
-			if (is_codefence(data + beg + i, end - beg - i, NULL, NULL))
+			if (is_codefence(data + beg + i, end - beg - i, nullptr, nullptr))
 				in_fence = !in_fence;
 		}
 
@@ -2129,7 +2129,7 @@ parse_htmlblock(buffer *ob, document::impl *doc, uint8_t *data, size_t size, boo
 {
 	size_t work_size = 0;
 	size_t i, j = 0, tag_len, tag_end;
-	const char *curtag = NULL;
+	const char *curtag = nullptr;
 
 	/* identification of the opening tag */
 	if (size < 2 || data[0] != '<')

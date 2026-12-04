@@ -168,7 +168,7 @@ main(int argc, char **argv)
 	data.show_time = false;
 	data.iunit = DEF_IUNIT;
 	data.ounit = DEF_OUNIT;
-	data.filename = NULL;
+	data.filename = nullptr;
 
 	argc = parse_options(argc, argv, parse_short_option, parse_long_option, parse_argument, &data);
 	if (data.done) return 0;

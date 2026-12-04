@@ -48,7 +48,7 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 		}
 
 	while (link_end > 0) {
-		if (strchr("?!.,:", data[link_end - 1]) != NULL)
+		if (std::strchr("?!.,:", data[link_end - 1]))
 			link_end--;
 
 		else if (data[link_end - 1] == ';') {
@@ -122,14 +122,14 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 static size_t
 check_domain(uint8_t *data, size_t size, bool allow_short)
 {
-	size_t i, np = 0;
+	std::size_t i, np = 0;
 
-	if (!isalnum(data[0]))
+	if (!std::isalnum(data[0]))
 		return 0;
 
 	for (i = 1; i < size - 1; ++i) {
-		if (strchr(".:", data[i]) != NULL) np++;
-		else if (!isalnum(data[i]) && data[i] != '-') break;
+		if (std::strchr(".:", data[i])) np++;
+		else if (!std::isalnum(data[i]) && data[i] != '-') break;
 	}
 
 	if (allow_short) {
@@ -196,10 +196,10 @@ autolink__email(
 	for (rewind = 0; rewind < max_rewind; ++rewind) {
 		uint8_t c = data[-1 - rewind];
 
-		if (isalnum(c))
+		if (std::isalnum(c))
 			continue;
 
-		if (strchr(".+-_", c) != NULL)
+		if (std::strchr(".+-_", c))
 			continue;
 
 		break;

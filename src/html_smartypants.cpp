@@ -29,7 +29,7 @@ static size_t smartypants_cb__escape(buffer *ob, struct smartypants_data *smrt, 
 static size_t (*smartypants_cb_ptrs[])
 	(buffer *, struct smartypants_data *, uint8_t, const uint8_t *, size_t) =
 {
-	NULL,					/* 0 */
+	nullptr,				/* 0 */
 	smartypants_cb__dash,	/* 1 */
 	smartypants_cb__parens,	/* 2 */
 	smartypants_cb__squote, /* 3 */

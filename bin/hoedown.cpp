@@ -392,7 +392,7 @@ main(int argc, char **argv)
 	data.show_time = false;
 	data.iunit = DEF_IUNIT;
 	data.ounit = DEF_OUNIT;
-	data.filename = NULL;
+	data.filename = nullptr;
 	data.renderer = renderer_type::html;
 	data.toc_level = 0;
 	data.render_flags = static_cast<html_flags>(0);
