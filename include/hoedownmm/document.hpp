@@ -3,6 +3,7 @@
 #pragma once
 
 #include <hoedownmm/buffer.hpp>
+#include <hoedownmm/extensions.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,30 +17,6 @@ namespace hoedown {
 /*************
  * CONSTANTS *
  *************/
-
-enum class extensions : unsigned {
-	/* block-level extensions */
-	tables = (1 << 0),
-	fenced_code = (1 << 1),
-	footnotes = (1 << 2),
-
-	/* span-level extensions */
-	autolink = (1 << 3),
-	strikethrough = (1 << 4),
-	underline = (1 << 5),
-	highlight = (1 << 6),
-	quote = (1 << 7),
-	superscript = (1 << 8),
-	math = (1 << 9),
-
-	/* other flags */
-	no_intra_emphasis = (1 << 11),
-	space_headers = (1 << 12),
-	math_explicit = (1 << 13),
-
-	/* negative flags */
-	disable_indented_code = (1 << 14)
-};
 
 enum class list_flags : unsigned {
 	ordered = (1 << 0),
@@ -168,55 +145,8 @@ private:
 	std::unique_ptr<impl> impl_;
 };
 
-
-// int and unsigned overloads are both required. An int parameter is not
-// selected for an unsigned operand, and unsigned is not selected for an int literal.
-#define HOEDOWN_DEFINE_FLAG_OPERATORS(Enum) \
-	constexpr Enum operator|(Enum a, Enum b) { \
-		return static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
-	} \
-	constexpr Enum operator&(Enum a, Enum b) { \
-		return static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
-	} \
-	constexpr Enum operator~(Enum a) { \
-		return static_cast<Enum>(~static_cast<unsigned>(a)); \
-	} \
-	constexpr Enum &operator|=(Enum &a, Enum b) { return a = a | b; } \
-	constexpr Enum &operator&=(Enum &a, Enum b) { return a = a & b; } \
-	constexpr Enum &operator|=(Enum &a, int b) { \
-		a = static_cast<Enum>(static_cast<unsigned>(a) | static_cast<unsigned>(b)); \
-		return a; \
-	} \
-	constexpr Enum &operator&=(Enum &a, int b) { \
-		a = static_cast<Enum>(static_cast<unsigned>(a) & static_cast<unsigned>(b)); \
-		return a; \
-	} \
-	constexpr Enum &operator|=(Enum &a, unsigned b) { \
-		a = static_cast<Enum>(static_cast<unsigned>(a) | b); \
-		return a; \
-	} \
-	constexpr Enum &operator&=(Enum &a, unsigned b) { \
-		a = static_cast<Enum>(static_cast<unsigned>(a) & b); \
-		return a; \
-	} \
-	constexpr bool any(Enum value) { \
-		return static_cast<unsigned>(value) != 0; \
-	}
-
-HOEDOWN_DEFINE_FLAG_OPERATORS(extensions)
 HOEDOWN_DEFINE_FLAG_OPERATORS(list_flags)
 HOEDOWN_DEFINE_FLAG_OPERATORS(table_flags)
 HOEDOWN_DEFINE_FLAG_OPERATORS(syntax)
-#undef HOEDOWN_DEFINE_FLAG_OPERATORS
-
-inline constexpr extensions block =
-	extensions::tables | extensions::fenced_code | extensions::footnotes;
-inline constexpr extensions span =
-	extensions::autolink | extensions::strikethrough | extensions::underline |
-	extensions::highlight | extensions::quote | extensions::superscript |
-	extensions::math;
-inline constexpr extensions other =
-	extensions::no_intra_emphasis | extensions::space_headers | extensions::math_explicit;
-inline constexpr extensions negative = extensions::disable_indented_code;
 
 } // namespace hoedown
