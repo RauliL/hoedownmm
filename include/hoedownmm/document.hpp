@@ -158,6 +158,16 @@ document *document_new(
 /* document_render: render regular Markdown using the document processor */
 void document_render(document *doc, buffer &ob, const std::uint8_t *data, std::size_t size);
 
+inline void document_render(document* doc, buffer &ob, std::string_view data)
+{
+	document_render(
+		doc,
+		ob,
+		reinterpret_cast<const std::uint8_t *>(data.data()),
+		data.size()
+	);
+}
+
 /* document_free: deallocate a document processor instance */
 void document_free(document *doc);
 

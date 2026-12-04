@@ -88,14 +88,12 @@ int main()
     extensions::tables | extensions::fenced_code,
     16
   );
-
-  const std::string markdown = "# Hello\n\nA `code` span.\n";
   buffer output;
+
   document_render(
     doc,
     output,
-    reinterpret_cast<const std::uint8_t *>(markdown.data()),
-    markdown.size()
+    "# Hello\n\nA `code` span.\n"
   );
   document_free(doc);
 
