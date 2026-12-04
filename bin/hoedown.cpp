@@ -190,7 +190,7 @@ parse_short_option(char opt, char *next, void *opaque)
 	}
 
 	if (opt == 't' && isNum) {
-		data->toc_level = num;
+		data->toc_level = static_cast<int>(num);
 		return 2;
 	}
 
@@ -315,7 +315,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 		return 2;
 	}
 	if (strcmp(opt, "toc-level")==0 && isNum) {
-		data->toc_level = num;
+		data->toc_level = static_cast<int>(num);
 		return 2;
 	}
 	if (strcmp(opt, "input-unit")==0 && isNum) {
@@ -390,7 +390,7 @@ main(int argc, char **argv)
 
 	/* Open input file, if needed */
 	if (data.filename) {
-		file = fopen(data.filename, "r");
+		file = open_input(data.filename);
 		if (!file) {
 			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, strerror(errno));
 			return 5;

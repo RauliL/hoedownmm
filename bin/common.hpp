@@ -11,6 +11,19 @@
 
 #define count_of(arr) (sizeof(arr)/sizeof(0[arr]))
 
+inline FILE *
+open_input(const char *filename)
+{
+#ifdef _MSC_VER
+	FILE *file = nullptr;
+	if (fopen_s(&file, filename, "r") != 0)
+		return nullptr;
+	return file;
+#else
+	return std::fopen(filename, "r");
+#endif
+}
+
 bool
 parseint(const char *string, long *result)
 {

@@ -177,7 +177,7 @@ main(int argc, char **argv)
 
 	/* Open input file, if needed */
 	if (data.filename) {
-		file = fopen(data.filename, "r");
+		file = open_input(data.filename);
 		if (!file) {
 			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, strerror(errno));
 			return 5;

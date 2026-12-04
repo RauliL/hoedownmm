@@ -8,10 +8,6 @@
 #include <cstdio>
 #include <cctype>
 
-#ifdef _MSC_VER
-#define snprintf _snprintf
-#endif
-
 namespace hoedown {
 
 struct smartypants_data {
@@ -121,7 +117,7 @@ smartypants_squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_c
 				   const uint8_t *squote_text, size_t squote_size)
 {
 	if (size >= 2) {
-		uint8_t t1 = tolower(text[1]);
+		auto t1 = static_cast<std::uint8_t>(std::tolower(text[1]));
 		size_t next_squote_len = squote_len(text+1, size-1);
 
 		/* convert '' to &ldquo; or &rdquo; */
@@ -140,7 +136,7 @@ smartypants_squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_c
 
 		/* you're, you'll, you've */
 		if (size >= 3) {
-			uint8_t t2 = tolower(text[2]);
+			auto t2 = static_cast<std::uint8_t>(std::tolower(text[2]));
 
 			if (((t1 == 'r' && t2 == 'e') ||
 				(t1 == 'l' && t2 == 'l') ||
@@ -171,8 +167,8 @@ static size_t
 smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
 {
 	if (size >= 3) {
-		uint8_t t1 = tolower(text[1]);
-		uint8_t t2 = tolower(text[2]);
+		auto t1 = static_cast<uint8_t>(std::tolower(text[1]));
+		auto t2 = static_cast<uint8_t>(std::tolower(text[2]));
 
 		if (t1 == 'c' && t2 == ')') {
 			HOEDOWN_BUFPUTSL(ob, "&copy;");
@@ -279,7 +275,7 @@ smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, uint8_t pr
 
 		if (text[0] == '1' && text[1] == '/' && text[2] == '4') {
 			if (size == 3 || word_boundary(text[3]) ||
-				(size >= 5 && tolower(text[3]) == 't' && tolower(text[4]) == 'h')) {
+				(size >= 5 && std::tolower(text[3]) == 't' && std::tolower(text[4]) == 'h')) {
 				HOEDOWN_BUFPUTSL(ob, "&frac14;");
 				return 2;
 			}
@@ -287,7 +283,7 @@ smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, uint8_t pr
 
 		if (text[0] == '3' && text[1] == '/' && text[2] == '4') {
 			if (size == 3 || word_boundary(text[3]) ||
-				(size >= 6 && tolower(text[3]) == 't' && tolower(text[4]) == 'h' && tolower(text[5]) == 's')) {
+				(size >= 6 && std::tolower(text[3]) == 't' && std::tolower(text[4]) == 'h' && std::tolower(text[5]) == 's')) {
 				HOEDOWN_BUFPUTSL(ob, "&frac34;");
 				return 2;
 			}
