@@ -93,4 +93,5 @@ if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
     FILES_MATCHING PATTERN
       "*.hpp"
   )
+  add_subdirectory(test)
 endif()

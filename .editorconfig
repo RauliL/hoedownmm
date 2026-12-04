@@ -9,7 +9,7 @@ end_of_line = lf
 insert_final_newline = true
 
 # Tab indentation (no size specified)
-[*.{c,h}]
+[*.{cpp,hpp}]
 indent_style = tab
 
 # 4 space indentation
