@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <hoedownmm/document.hpp>
+#include <hoedownmm/renderer.hpp>
 
 #include <cstddef>
 #include <cstdint>

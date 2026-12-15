@@ -1,6 +1,6 @@
 #pragma once
 
-#include <hoedownmm/document.hpp>
+#include <hoedownmm/renderer.hpp>
 
 #include <memory>
 #include <string_view>

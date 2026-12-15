@@ -1,6 +1,5 @@
-#include "document.hpp"
-
 #include "autolink.hpp"
+#include "document.hpp"
 #include "buffer.hpp"
 
 #include <cassert>
