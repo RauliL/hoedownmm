@@ -14,32 +14,32 @@
 namespace hoedown {
 
 bool
-autolink_is_safe(const uint8_t *data, size_t size)
+autolink_is_safe(const std::uint8_t *data, std::size_t size)
 {
-	static const size_t valid_uris_count = 6;
+	static const std::size_t valid_uris_count = 6;
 	static const char *valid_uris[] = {
 		"http://", "https://", "/", "#", "ftp://", "mailto:"
 	};
-	static const size_t valid_uris_size[] = { 7, 8, 1, 1, 6, 7 };
-	size_t i;
+	static const std::size_t valid_uris_size[] = { 7, 8, 1, 1, 6, 7 };
+	std::size_t i;
 
 	for (i = 0; i < valid_uris_count; ++i) {
-		size_t len = valid_uris_size[i];
+		std::size_t len = valid_uris_size[i];
 
 		if (size > len &&
 			strncasecmp((char *)data, valid_uris[i], len) == 0 &&
-			isalnum(data[len]))
+			std::isalnum(data[len]))
 			return true;
 	}
 
 	return false;
 }
 
-static size_t
-autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*size*/)
+static std::size_t
+autolink_delim(std::uint8_t *data, std::size_t link_end, std::size_t /*max_rewind*/, std::size_t /*size*/)
 {
-	uint8_t cclose, copen = 0;
-	size_t i;
+	std::uint8_t cclose, copen = 0;
+	std::size_t i;
 
 	for (i = 0; i < link_end; ++i)
 		if (data[i] == '<') {
@@ -52,9 +52,9 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 			link_end--;
 
 		else if (data[link_end - 1] == ';') {
-			size_t new_end = link_end - 2;
+			std::size_t new_end = link_end - 2;
 
-			while (new_end > 0 && isalpha(data[new_end]))
+			while (new_end > 0 && std::isalpha(data[new_end]))
 				new_end--;
 
 			if (new_end < link_end - 2 && data[new_end] == '&')
@@ -79,8 +79,8 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 	}
 
 	if (copen != 0) {
-		size_t closing = 0;
-		size_t opening = 0;
+		std::size_t closing = 0;
+		std::size_t opening = 0;
 		i = 0;
 
 		/* Try to close the final punctuation sign in this same line;
@@ -119,8 +119,8 @@ autolink_delim(uint8_t *data, size_t link_end, size_t /*max_rewind*/, size_t /*s
 	return link_end;
 }
 
-static size_t
-check_domain(uint8_t *data, size_t size, bool allow_short)
+static std::size_t
+check_domain(std::uint8_t *data, std::size_t size, bool allow_short)
 {
 	std::size_t i, np = 0;
 
@@ -145,21 +145,21 @@ check_domain(uint8_t *data, size_t size, bool allow_short)
 	}
 }
 
-size_t
+std::size_t
 autolink__www(
-	size_t *rewind_p,
+	std::size_t *rewind_p,
 	buffer *link,
-	uint8_t *data,
-	size_t max_rewind,
-	size_t size,
+	std::uint8_t *data,
+	std::size_t max_rewind,
+	std::size_t size,
 	autolink_flags /*flags*/)
 {
-	size_t link_end;
+	std::size_t link_end;
 
-	if (max_rewind > 0 && !ispunct(data[-1]) && !isspace(data[-1]))
+	if (max_rewind > 0 && !std::ispunct(data[-1]) && !std::isspace(data[-1]))
 		return 0;
 
-	if (size < 4 || memcmp(data, "www.", strlen("www.")) != 0)
+	if (size < 4 || std::memcmp(data, "www.", std::strlen("www.")) != 0)
 		return 0;
 
 	link_end = check_domain(data, size, false);
@@ -167,7 +167,7 @@ autolink__www(
 	if (link_end == 0)
 		return 0;
 
-	while (link_end < size && !isspace(data[link_end]))
+	while (link_end < size && !std::isspace(data[link_end]))
 		link_end++;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);
@@ -181,20 +181,20 @@ autolink__www(
 	return (int)link_end;
 }
 
-size_t
+std::size_t
 autolink__email(
-	size_t *rewind_p,
+	std::size_t *rewind_p,
 	buffer *link,
-	uint8_t *data,
-	size_t max_rewind,
-	size_t size,
+	std::uint8_t *data,
+	std::size_t max_rewind,
+	std::size_t size,
 	autolink_flags /*flags*/)
 {
-	size_t link_end, rewind;
+	std::size_t link_end, rewind;
 	int nb = 0, np = 0;
 
 	for (rewind = 0; rewind < max_rewind; ++rewind) {
-		uint8_t c = data[-1 - rewind];
+		std::uint8_t c = data[-1 - rewind];
 
 		if (std::isalnum(c))
 			continue;
@@ -209,9 +209,9 @@ autolink__email(
 		return 0;
 
 	for (link_end = 0; link_end < size; ++link_end) {
-		uint8_t c = data[link_end];
+		std::uint8_t c = data[link_end];
 
-		if (isalnum(c))
+		if (std::isalnum(c))
 			continue;
 
 		if (c == '@')
@@ -223,7 +223,7 @@ autolink__email(
 	}
 
 	if (link_end < 2 || nb != 1 || np == 0 ||
-		!isalpha(data[link_end - 1]))
+		!std::isalpha(data[link_end - 1]))
 		return 0;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);
@@ -237,27 +237,27 @@ autolink__email(
 	return link_end;
 }
 
-size_t
+std::size_t
 autolink__url(
-	size_t *rewind_p,
+	std::size_t *rewind_p,
 	buffer *link,
-	uint8_t *data,
-	size_t max_rewind,
-	size_t size,
+	std::uint8_t *data,
+	std::size_t max_rewind,
+	std::size_t size,
 	autolink_flags flags)
 {
-	size_t link_end, rewind = 0, domain_len;
+	std::size_t link_end, rewind = 0, domain_len;
 
 	if (size < 4 || data[1] != '/' || data[2] != '/')
 		return 0;
 
-	while (rewind < max_rewind && isalpha(data[-1 - rewind]))
+	while (rewind < max_rewind && std::isalpha(data[-1 - rewind]))
 		rewind++;
 
 	if (!autolink_is_safe(data - rewind, size + rewind))
 		return 0;
 
-	link_end = strlen("://");
+	link_end = std::strlen("://");
 
 	domain_len = check_domain(
 		data + link_end,
@@ -268,7 +268,7 @@ autolink__url(
 		return 0;
 
 	link_end += domain_len;
-	while (link_end < size && !isspace(data[link_end]))
+	while (link_end < size && !std::isspace(data[link_end]))
 		link_end++;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);

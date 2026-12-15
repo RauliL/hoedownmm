@@ -28,25 +28,25 @@ const char *find_block_tag(const char *str, unsigned int len);
 /*   returns the number of chars taken care of */
 /*   data is the pointer of the beginning of the span */
 /*   offset is the number of valid chars before data */
-typedef size_t
-(*char_trigger)(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+typedef std::size_t
+(*char_trigger)(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
 
-static size_t char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_quote(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_codespan(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_entity(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_image(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_superscript(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static std::size_t char_emphasis(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_quote(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_linebreak(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_codespan(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_escape(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_entity(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_langle_tag(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_autolink_url(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_autolink_email(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_autolink_www(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_link(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_image(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_superscript(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
+static std::size_t char_math(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size);
 
-enum class markdown_char : uint8_t {
+enum class markdown_char : std::uint8_t {
 	none = 0,
 	emphasis,
 	code_span,
@@ -89,7 +89,7 @@ static char_trigger markdown_char_ptrs[] = {
 static buffer *
 newbuf(document *doc, int type)
 {
-	static const size_t buf_size[2] = {256, 64};
+	static const std::size_t buf_size[2] = {256, 64};
 	buffer_pool &pool = doc->work_bufs[type];
 
 	if (pool.used < pool.items.size()) {
@@ -113,9 +113,9 @@ popbuf(document *doc, int type)
 }
 
 static void
-unscape_text(buffer *ob, std::span<const uint8_t> src)
+unscape_text(buffer *ob, std::span<const std::uint8_t> src)
 {
-	size_t i = 0, org;
+	std::size_t i = 0, org;
 	while (i < src.size()) {
 		org = i;
 		while (i < src.size() && src[i] != '\\')
@@ -133,13 +133,13 @@ unscape_text(buffer *ob, std::span<const uint8_t> src)
 }
 
 static unsigned int
-hash_link_ref(const uint8_t *link_ref, size_t length)
+hash_link_ref(const std::uint8_t *link_ref, std::size_t length)
 {
-	size_t i;
+	std::size_t i;
 	unsigned int hash = 0;
 
 	for (i = 0; i < length; ++i)
-		hash = tolower(link_ref[i]) + (hash << 6) + (hash << 16) - hash;
+		hash = std::tolower(link_ref[i]) + (hash << 6) + (hash << 16) - hash;
 
 	return hash;
 }
@@ -147,7 +147,7 @@ hash_link_ref(const uint8_t *link_ref, size_t length)
 static struct link_ref *
 add_link_ref(
 	struct link_ref **references,
-	const uint8_t *name, size_t name_size)
+	const std::uint8_t *name, std::size_t name_size)
 {
 	struct link_ref *ref = new link_ref{};
 
@@ -179,7 +179,7 @@ find_link_ref(link_ref **references, std::uint8_t *name, std::size_t length)
 static void
 free_link_refs(struct link_ref **references)
 {
-	size_t i;
+	std::size_t i;
 
 	for (i = 0; i < REF_TABLE_SIZE; ++i) {
 		struct link_ref *r = references[i];
@@ -196,7 +196,7 @@ free_link_refs(struct link_ref **references)
 }
 
 static struct footnote_ref *
-create_footnote_ref(struct footnote_list */*list*/, const uint8_t *name, size_t name_size)
+create_footnote_ref(struct footnote_list */*list*/, const std::uint8_t *name, std::size_t name_size)
 {
 	struct footnote_ref *ref = new footnote_ref{};
 
@@ -300,9 +300,9 @@ _isspace(int c)
 
 /* is_empty_all: verify that all the data is spacing */
 static bool
-is_empty_all(const uint8_t *data, size_t size)
+is_empty_all(const std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 	while (i < size && _isspace(data[i])) i++;
 	return i == size;
 }
@@ -312,9 +312,9 @@ is_empty_all(const uint8_t *data, size_t size)
  * case, this collapses a newline with the previous space, if possible.
  */
 static void
-replace_spacing(buffer *ob, const uint8_t *data, size_t size)
+replace_spacing(buffer *ob, const std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0, mark;
+	std::size_t i = 0, mark;
 	buffer_grow(ob, size);
 	while (1) {
 		mark = i;
@@ -335,14 +335,14 @@ replace_spacing(buffer *ob, const uint8_t *data, size_t size)
 
 /* is_mail_autolink • looks for the address part of a mail autolink and '>' */
 /* this is less strict than the original markdown e-mail address matching */
-static size_t
-is_mail_autolink(uint8_t *data, size_t size)
+static std::size_t
+is_mail_autolink(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0, nb = 0;
+	std::size_t i = 0, nb = 0;
 
 	/* address is assumed to be: [-@._a-zA-Z0-9]+ with exactly one '@' */
 	for (i = 0; i < size; ++i) {
-		if (isalnum(data[i]))
+		if (std::isalnum(data[i]))
 			continue;
 
 		switch (data[i]) {
@@ -366,10 +366,10 @@ is_mail_autolink(uint8_t *data, size_t size)
 }
 
 /* tag_length • returns the length of the given tag, or 0 is it's not valid */
-static size_t
-tag_length(uint8_t *data, size_t size, std::optional<autolink_type> &autolink)
+static std::size_t
+tag_length(std::uint8_t *data, std::size_t size, std::optional<autolink_type> &autolink)
 {
-	size_t i, j;
+	std::size_t i, j;
 
 	/* a valid tag can't be shorter than 3 chars */
 	if (size < 3) return 0;
@@ -392,14 +392,14 @@ tag_length(uint8_t *data, size_t size, std::optional<autolink_type> &autolink)
 	/* begins with a '<' optionally followed by '/', followed by letter or number */
         i = (data[1] == '/') ? 2 : 1;
 
-	if (!isalnum(data[i]))
+	if (!std::isalnum(data[i]))
 		return 0;
 
 	/* scheme test */
 	autolink = std::nullopt;
 
 	/* try to find the beginning of an URI */
-	while (i < size && (isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
+	while (i < size && (std::isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
 		i++;
 
 	if (i > 1 && data[i] == '@') {
@@ -443,10 +443,10 @@ tag_length(uint8_t *data, size_t size, std::optional<autolink_type> &autolink)
 
 /* parse_inline • parses inline markdown elements */
 static void
-parse_inline(buffer *ob, document *doc, uint8_t *data, size_t size)
+parse_inline(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0, end = 0, consumed = 0;
-	uint8_t *active_char = doc->active_char;
+	std::size_t i = 0, end = 0, consumed = 0;
+	std::uint8_t *active_char = doc->active_char;
 
 	if (doc->work_bufs[BUFFER_SPAN].used +
 		doc->work_bufs[BUFFER_BLOCK].used > doc->max_nesting)
@@ -457,7 +457,7 @@ parse_inline(buffer *ob, document *doc, uint8_t *data, size_t size)
 		while (end < size && active_char[data[end]] == 0)
 			end++;
 
-		doc->md->text(*ob, std::span<const uint8_t>(data + i, end - i));
+		doc->md->text(*ob, std::span<const std::uint8_t>(data + i, end - i));
 
 		if (end >= size) break;
 		i = end;
@@ -475,9 +475,9 @@ parse_inline(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 /* is_escaped • returns whether special char at data[loc] is escaped by '\\' */
 static bool
-is_escaped(uint8_t *data, size_t loc)
+is_escaped(std::uint8_t *data, std::size_t loc)
 {
-	size_t i = loc;
+	std::size_t i = loc;
 	while (i >= 1 && data[i - 1] == '\\')
 		i--;
 
@@ -486,10 +486,10 @@ is_escaped(uint8_t *data, size_t loc)
 }
 
 /* find_emph_char • looks for the next emph uint8_t, skipping other constructs */
-static size_t
-find_emph_char(uint8_t *data, size_t size, uint8_t c)
+static std::size_t
+find_emph_char(std::uint8_t *data, std::size_t size, std::uint8_t c)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 
 	while (i < size) {
 		while (i < size && data[i] != c && data[i] != '[' && data[i] != '`')
@@ -508,8 +508,8 @@ find_emph_char(uint8_t *data, size_t size, uint8_t c)
 
 		/* skipping a codespan */
 		if (data[i] == '`') {
-			size_t span_nb = 0, bt;
-			size_t tmp_i = 0;
+			std::size_t span_nb = 0, bt;
+			std::size_t tmp_i = 0;
 
 			/* counting the number of opening backticks */
 			while (i < size && data[i] == '`') {
@@ -532,8 +532,8 @@ find_emph_char(uint8_t *data, size_t size, uint8_t c)
 		}
 		/* skipping a link */
 		else if (data[i] == '[') {
-			size_t tmp_i = 0;
-			uint8_t cc;
+			std::size_t tmp_i = 0;
+			std::uint8_t cc;
 
 			i++;
 			while (i < size && data[i] != ']') {
@@ -580,10 +580,10 @@ find_emph_char(uint8_t *data, size_t size, uint8_t c)
 
 /* parse_emph1 • parsing single emphase */
 /* closed by a symbol not preceded by spacing and not followed by symbol */
-static size_t
-parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
+static std::size_t
+parse_emph1(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, std::uint8_t c)
 {
-	size_t i = 0, len;
+	std::size_t i = 0, len;
 	buffer *work = 0;
 	int r;
 
@@ -599,7 +599,7 @@ parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 		if (data[i] == c && !_isspace(data[i - 1])) {
 
 			if (any(doc->ext_flags & extensions::no_intra_emphasis)) {
-				if (i + 1 < size && isalnum(data[i + 1]))
+				if (i + 1 < size && std::isalnum(data[i + 1]))
 					continue;
 			}
 
@@ -620,10 +620,10 @@ parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 }
 
 /* parse_emph2 • parsing single emphase */
-static size_t
-parse_emph2(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
+static std::size_t
+parse_emph2(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, std::uint8_t c)
 {
-	size_t i = 0, len;
+	std::size_t i = 0, len;
 	buffer *work = 0;
 	int r;
 
@@ -653,10 +653,10 @@ parse_emph2(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 
 /* parse_emph3 • parsing single emphase */
 /* finds the first closing tag, and delegates to the other emph */
-static size_t
-parse_emph3(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
+static std::size_t
+parse_emph3(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, std::uint8_t c)
 {
-	size_t i = 0, len;
+	std::size_t i = 0, len;
 	int r;
 
 	while (i < size) {
@@ -694,31 +694,31 @@ parse_emph3(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 }
 
 /* parse_math • parses a math span until the given ending delimiter */
-static size_t
-parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size, const char *end, size_t delimsz, bool displaymode)
+static std::size_t
+parse_math(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size, const char *end, std::size_t delimsz, bool displaymode)
 {
-	size_t i = delimsz;
+	std::size_t i = delimsz;
 
 	if (!(any(doc->syntax_mask & syntax::math)))
 		return 0;
 
 	/* find ending delimiter */
 	while (1) {
-		while (i < size && data[i] != (uint8_t)end[0])
+		while (i < size && data[i] != (std::uint8_t)end[0])
 			i++;
 
 		if (i >= size)
 			return 0;
 
 		if (!is_escaped(data, i) && !(i + delimsz > size)
-			&& memcmp(data + i, end, delimsz) == 0)
+			&& std::memcmp(data + i, end, delimsz) == 0)
 			break;
 
 		i++;
 	}
 
 	/* prepare buffers */
-	std::span<const uint8_t> text(data + delimsz, i - delimsz);
+	std::span<const std::uint8_t> text(data + delimsz, i - delimsz);
 
 	/* if this is a $$ and MATH_EXPLICIT is not active,
 	 * guess whether displaymode should be enabled from the context */
@@ -734,11 +734,11 @@ parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size,
 }
 
 /* char_emphasis • single and double emphasis parsing */
-static size_t
-char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_emphasis(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
-	uint8_t c = data[0];
-	size_t ret;
+	std::uint8_t c = data[0];
+	std::size_t ret;
 
 	if (any(doc->ext_flags & extensions::no_intra_emphasis)) {
 		if (offset > 0 && !_isspace(data[-1]) && data[-1] != '>' && data[-1] != '(')
@@ -773,8 +773,8 @@ char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t si
 
 
 /* char_linebreak • '\n' preceded by two spaces (assuming linebreak != 0) */
-static size_t
-char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t /*size*/)
+static std::size_t
+char_linebreak(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t /*size*/)
 {
 	if (offset < 2 || data[-1] != ' ' || data[-2] != ' ')
 		return 0;
@@ -788,10 +788,10 @@ char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t /
 
 
 /* char_codespan • '`' parsing a code span (assuming codespan != 0) */
-static size_t
-char_codespan(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
+static std::size_t
+char_codespan(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*/, std::size_t size)
 {
-	size_t end, nb = 0, i, f_begin, f_end;
+	std::size_t end, nb = 0, i, f_begin, f_end;
 
 	/* counting the number of backticks in the delimiter */
 	while (nb < size && data[nb] == '`')
@@ -818,7 +818,7 @@ char_codespan(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_
 
 	/* real code span */
 	if (f_begin < f_end) {
-		if (!doc->md->code_span(*ob, std::span<const uint8_t>(data + f_begin, f_end - f_begin)))
+		if (!doc->md->code_span(*ob, std::span<const std::uint8_t>(data + f_begin, f_end - f_begin)))
 			end = 0;
 	} else {
 		if (!doc->md->code_span(*ob, {}))
@@ -829,10 +829,10 @@ char_codespan(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_
 }
 
 /* char_quote • '"' parsing a quote */
-static size_t
-char_quote(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
+static std::size_t
+char_quote(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*/, std::size_t size)
 {
-	size_t end, nq = 0, i, f_begin, f_end;
+	std::size_t end, nq = 0, i, f_begin, f_end;
 
 	/* counting the number of quotes in the delimiter */
 	while (nq < size && data[nq] == '"')
@@ -876,11 +876,11 @@ char_quote(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t s
 
 
 /* char_escape • '\\' backslash escape */
-static size_t
-char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_escape(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	static const char *escape_chars = "\\`*_{}[]()#+-.!:|&<>^~=\"$";
-	size_t w;
+	std::size_t w;
 
 	if (size > 1) {
 		if (data[1] == '\\' && (any(doc->ext_flags & extensions::math)) &&
@@ -893,9 +893,9 @@ char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size
 		if (!std::strchr(escape_chars, data[1]))
 			return 0;
 
-		doc->md->text(*ob, std::span<const uint8_t>(data + 1, 1));
+		doc->md->text(*ob, std::span<const std::uint8_t>(data + 1, 1));
 	} else if (size == 1) {
-		doc->md->text(*ob, std::span<const uint8_t>(data, 1));
+		doc->md->text(*ob, std::span<const std::uint8_t>(data, 1));
 	}
 
 	return 2;
@@ -903,15 +903,15 @@ char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size
 
 /* char_entity • '&' escaped when it doesn't belong to an entity */
 /* valid entities are assumed to be anything matching &#?[A-Za-z0-9]+; */
-static size_t
-char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
+static std::size_t
+char_entity(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*/, std::size_t size)
 {
-	size_t end = 1;
+	std::size_t end = 1;
 
 	if (end < size && data[end] == '#')
 		end++;
 
-	while (end < size && isalnum(data[end]))
+	while (end < size && std::isalnum(data[end]))
 		end++;
 
 	if (end < size && data[end] == ';')
@@ -919,39 +919,39 @@ char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t 
 	else
 		return 0; /* lone '&' */
 
-	doc->md->entity(*ob, std::span<const uint8_t>(data, end));
+	doc->md->entity(*ob, std::span<const std::uint8_t>(data, end));
 
 	return end;
 }
 
 /* char_langle_tag • '<' when tags or autolinks are allowed */
-static size_t
-char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
+static std::size_t
+char_langle_tag(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*/, std::size_t size)
 {
 	std::optional<autolink_type> altype;
-	size_t end = tag_length(data, size, altype);
+	std::size_t end = tag_length(data, size, altype);
 	bool ret = false;
 
 	if (end > 2) {
 		if ((any(doc->syntax_mask & syntax::autolink)) && altype) {
 			buffer *u_link = newbuf(doc, BUFFER_SPAN);
-			unscape_text(u_link, std::span<const uint8_t>(data + 1, end - 2));
+			unscape_text(u_link, std::span<const std::uint8_t>(data + 1, end - 2));
 			ret = doc->md->autolink(*ob, buffer_span(u_link), *altype);
 			popbuf(doc, BUFFER_SPAN);
 		}
 		else if (any(doc->syntax_mask & syntax::raw_html))
-			ret = doc->md->raw_html(*ob, std::span<const uint8_t>(data, end));
+			ret = doc->md->raw_html(*ob, std::span<const std::uint8_t>(data, end));
 	}
 
 	if (!ret) return 0;
 	else return end;
 }
 
-static size_t
-char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_autolink_www(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	buffer *link, *link_url, *link_text;
-	size_t link_len, rewind;
+	std::size_t link_len, rewind;
 
 	if (!(any(doc->syntax_mask & syntax::link)) || doc->in_link_body)
 		return 0;
@@ -979,11 +979,11 @@ char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	return link_len;
 }
 
-static size_t
-char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_autolink_email(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	buffer *link;
-	size_t link_len, rewind;
+	std::size_t link_len, rewind;
 
 	if (!(any(doc->syntax_mask & syntax::autolink)) || doc->in_link_body)
 		return 0;
@@ -1003,11 +1003,11 @@ char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, siz
 	return link_len;
 }
 
-static size_t
-char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_autolink_url(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	buffer *link;
-	size_t link_len, rewind;
+	std::size_t link_len, rewind;
 
 	if (!(any(doc->syntax_mask & syntax::autolink)) || doc->in_link_body)
 		return 0;
@@ -1027,9 +1027,9 @@ char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_
 	return link_len;
 }
 
-static size_t
-char_image(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size) {
-	size_t ret;
+static std::size_t
+char_image(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size) {
+	std::size_t ret;
 
 	if (size < 2 || data[1] != '[') return 0;
 
@@ -1039,17 +1039,17 @@ char_image(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 }
 
 /* char_link • '[': parsing a link, a footnote or an image */
-static size_t
-char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_link(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	bool is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
 	bool is_footnote = (any(doc->ext_flags & extensions::footnotes) && data[1] == '^');
-	size_t i = 1, txt_e, link_b = 0, link_e = 0, title_b = 0, title_e = 0;
+	std::size_t i = 1, txt_e, link_b = 0, link_e = 0, title_b = 0, title_e = 0;
 	buffer *content = nullptr;
 	buffer *link = nullptr;
 	buffer *title = nullptr;
 	buffer *u_link = nullptr;
-	size_t org_work_size = doc->work_bufs[BUFFER_SPAN].used;
+	std::size_t org_work_size = doc->work_bufs[BUFFER_SPAN].used;
 	bool ret = false, in_title = false;
 	int qtype = 0;
 
@@ -1095,7 +1095,7 @@ char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 
 	/* inline style link */
 	if (i < size && data[i] == '(') {
-		size_t nb_p;
+		std::size_t nb_p;
 
 		/* skipping initial spacing */
 		i++;
@@ -1259,10 +1259,10 @@ cleanup:
 	return ret ? i : 0;
 }
 
-static size_t
-char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
+static std::size_t
+char_superscript(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*/, std::size_t size)
 {
-	size_t sup_start, sup_len;
+	std::size_t sup_start, sup_len;
 	buffer *sup;
 
 	if (!(any(doc->syntax_mask & syntax::superscript)))
@@ -1295,8 +1295,8 @@ char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, si
 	return (sup_start == 2) ? sup_len + 1 : sup_len;
 }
 
-static size_t
-char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
+static std::size_t
+char_math(buffer *ob, document *doc, std::uint8_t *data, std::size_t offset, std::size_t size)
 {
 	/* double dollar */
 	if (size > 1 && data[1] == '$')
@@ -1314,10 +1314,10 @@ char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
  *********************************/
 
 /* is_empty • returns the line length when it is empty, 0 otherwise */
-static size_t
-is_empty(const uint8_t *data, size_t size)
+static std::size_t
+is_empty(const std::uint8_t *data, std::size_t size)
 {
-	size_t i;
+	std::size_t i;
 
 	for (i = 0; i < size && data[i] != '\n'; i++)
 		if (data[i] != ' ')
@@ -1328,10 +1328,10 @@ is_empty(const uint8_t *data, size_t size)
 
 /* is_hrule • returns whether a line is a horizontal rule */
 static bool
-is_hrule(uint8_t *data, size_t size)
+is_hrule(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0, n = 0;
-	uint8_t c;
+	std::size_t i = 0, n = 0;
+	std::uint8_t c;
 
 	/* skipping initial spaces */
 	if (size < 3) return 0;
@@ -1360,11 +1360,11 @@ is_hrule(uint8_t *data, size_t size)
 /* check if a line is a code fence; return the
  * end of the code fence. if passed, width of
  * the fence rule and character will be returned */
-static size_t
-is_codefence(uint8_t *data, size_t size, size_t *width, uint8_t *chr)
+static std::size_t
+is_codefence(std::uint8_t *data, std::size_t size, std::size_t *width, std::uint8_t *chr)
 {
-	size_t i = 0, n = 1;
-	uint8_t c;
+	std::size_t i = 0, n = 1;
+	std::uint8_t c;
 
 	/* skipping initial spaces */
 	if (size < 3)
@@ -1392,10 +1392,10 @@ is_codefence(uint8_t *data, size_t size, size_t *width, uint8_t *chr)
 }
 
 /* expects single line, checks if it's a codefence and extracts language */
-static size_t
-parse_codefence(uint8_t *data, size_t size, std::span<const uint8_t> &lang, size_t *width, uint8_t *chr)
+static std::size_t
+parse_codefence(std::uint8_t *data, std::size_t size, std::span<const std::uint8_t> &lang, std::size_t *width, std::uint8_t *chr)
 {
-	size_t i, w, lang_start;
+	std::size_t i, w, lang_start;
 
 	i = w = is_codefence(data, size, width, chr);
 	if (i == 0)
@@ -1409,7 +1409,7 @@ parse_codefence(uint8_t *data, size_t size, std::span<const uint8_t> &lang, size
 	while (i < size && !_isspace(data[i]))
 		i++;
 
-	lang = std::span<const uint8_t>(data + lang_start, i - lang_start);
+	lang = std::span<const std::uint8_t>(data + lang_start, i - lang_start);
 
 	/* Avoid parsing a codespan as a fence */
 	i = lang_start + 2;
@@ -1421,13 +1421,13 @@ parse_codefence(uint8_t *data, size_t size, std::span<const uint8_t> &lang, size
 
 /* is_atxheader • returns whether the line is a hash-prefixed header */
 static bool
-is_atxheader(document *doc, uint8_t *data, size_t size)
+is_atxheader(document *doc, std::uint8_t *data, std::size_t size)
 {
 	if (data[0] != '#')
 		return 0;
 
 	if (any(doc->ext_flags & extensions::space_headers)) {
-		size_t level = 0;
+		std::size_t level = 0;
 
 		while (level < size && level < 6 && data[level] == '#')
 			level++;
@@ -1441,9 +1441,9 @@ is_atxheader(document *doc, uint8_t *data, size_t size)
 
 /* is_headerline • returns whether the line is a setext-style hdr underline */
 static int
-is_headerline(uint8_t *data, size_t size)
+is_headerline(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 
 	/* test of level 1 header */
 	if (data[i] == '=') {
@@ -1461,9 +1461,9 @@ is_headerline(uint8_t *data, size_t size)
 }
 
 static int
-is_next_headerline(uint8_t *data, size_t size)
+is_next_headerline(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 
 	while (i < size && data[i] != '\n')
 		i++;
@@ -1475,10 +1475,10 @@ is_next_headerline(uint8_t *data, size_t size)
 }
 
 /* prefix_quote • returns blockquote prefix length */
-static size_t
-prefix_quote(uint8_t *data, size_t size)
+static std::size_t
+prefix_quote(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 	if (i < size && data[i] == ' ') i++;
 	if (i < size && data[i] == ' ') i++;
 	if (i < size && data[i] == ' ') i++;
@@ -1494,8 +1494,8 @@ prefix_quote(uint8_t *data, size_t size)
 }
 
 /* prefix_code • returns prefix length for block code*/
-static size_t
-prefix_code(uint8_t *data, size_t size)
+static std::size_t
+prefix_code(std::uint8_t *data, std::size_t size)
 {
 	if (size > 3 && data[0] == ' ' && data[1] == ' '
 		&& data[2] == ' ' && data[3] == ' ') return 4;
@@ -1504,10 +1504,10 @@ prefix_code(uint8_t *data, size_t size)
 }
 
 /* prefix_oli • returns ordered list item prefix */
-static size_t
-prefix_oli(uint8_t *data, size_t size)
+static std::size_t
+prefix_oli(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 
 	if (i < size && data[i] == ' ') i++;
 	if (i < size && data[i] == ' ') i++;
@@ -1529,10 +1529,10 @@ prefix_oli(uint8_t *data, size_t size)
 }
 
 /* prefix_uli • returns ordered list item prefix */
-static size_t
-prefix_uli(uint8_t *data, size_t size)
+static std::size_t
+prefix_uli(std::uint8_t *data, std::size_t size)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 
 	if (i < size && data[i] == ' ') i++;
 	if (i < size && data[i] == ' ') i++;
@@ -1552,15 +1552,15 @@ prefix_uli(uint8_t *data, size_t size)
 
 /* parse_block • parsing of one block, returning next uint8_t to parse */
 static void parse_block(buffer *ob, document *doc,
-			uint8_t *data, size_t size);
+			std::uint8_t *data, std::size_t size);
 
 
 /* parse_blockquote • handles parsing of a blockquote fragment */
-static size_t
-parse_blockquote(buffer *ob, document *doc, uint8_t *data, size_t size)
+static std::size_t
+parse_blockquote(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	size_t beg, end = 0, pre, work_size = 0;
-	uint8_t *work_data = 0;
+	std::size_t beg, end = 0, pre, work_size = 0;
+	std::uint8_t *work_data = 0;
 	buffer *out = 0;
 
 	out = newbuf(doc, BUFFER_BLOCK);
@@ -1584,7 +1584,7 @@ parse_blockquote(buffer *ob, document *doc, uint8_t *data, size_t size)
 			if (!work_data)
 				work_data = data + beg;
 			else if (data + beg != work_data + work_size)
-				memmove(work_data + work_size, data + beg, end - beg);
+				std::memmove(work_data + work_size, data + beg, end - beg);
 			work_size += end - beg;
 		}
 		beg = end;
@@ -1596,16 +1596,16 @@ parse_blockquote(buffer *ob, document *doc, uint8_t *data, size_t size)
 	return end;
 }
 
-static size_t
-parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_render);
+static std::size_t
+parse_htmlblock(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, bool do_render);
 
 /* parse_blockquote • handles parsing of a regular paragraph */
-static size_t
-parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
+static std::size_t
+parse_paragraph(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	uint8_t *work_data = data;
-	size_t work_size = 0;
-	size_t i = 0, end = 0;
+	std::uint8_t *work_data = data;
+	std::size_t work_size = 0;
+	std::size_t i = 0, end = 0;
 	int level = 0;
 
 	while (i < size) {
@@ -1640,7 +1640,7 @@ parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 		buffer *header_work;
 
 		if (work_size) {
-			size_t beg;
+			std::size_t beg;
 			i = work_size;
 			work_size -= 1;
 
@@ -1676,15 +1676,15 @@ parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 }
 
 /* parse_fencedcode • handles parsing of a block-level code fragment */
-static size_t
-parse_fencedcode(buffer *ob, document *doc, uint8_t *data, size_t size)
+static std::size_t
+parse_fencedcode(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	std::span<const uint8_t> text;
-	std::span<const uint8_t> lang;
-	size_t i = 0, text_start, line_start;
-	size_t w, w2;
-	size_t width, width2;
-	uint8_t chr, chr2;
+	std::span<const std::uint8_t> text;
+	std::span<const std::uint8_t> lang;
+	std::size_t i = 0, text_start, line_start;
+	std::size_t w, w2;
+	std::size_t width, width2;
+	std::uint8_t chr, chr2;
 
 	/* parse codefence line */
 	while (i < size && data[i] != '\n')
@@ -1709,17 +1709,17 @@ parse_fencedcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 		i++;
 	}
 
-	text = std::span<const uint8_t>(data + text_start, line_start - text_start);
+	text = std::span<const std::uint8_t>(data + text_start, line_start - text_start);
 
 	doc->md->block_code(*ob, text, lang);
 
 	return i;
 }
 
-static size_t
-parse_blockcode(buffer *ob, document *doc, uint8_t *data, size_t size)
+static std::size_t
+parse_blockcode(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	size_t beg, end, pre;
+	std::size_t beg, end, pre;
 	buffer *work = 0;
 
 	work = newbuf(doc, BUFFER_BLOCK);
@@ -1758,11 +1758,11 @@ parse_blockcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 /* parse_listitem • parsing of a single list item */
 /*	assuming initial prefix is already removed */
-static size_t
-parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags *flags, bool &end_list)
+static std::size_t
+parse_listitem(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, list_flags *flags, bool &end_list)
 {
 	buffer *work = 0, *inter = 0;
-	size_t beg = 0, end, pre, sublist = 0, orgpre = 0, i;
+	std::size_t beg = 0, end, pre, sublist = 0, orgpre = 0, i;
 	bool in_empty = false, has_inside_empty = false, in_fence = false;
 
 	/* keeping track of the first indentation prefix */
@@ -1791,7 +1791,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 
 	/* process the following lines */
 	while (beg < size) {
-		size_t has_next_uli = 0, has_next_oli = 0;
+		std::size_t has_next_uli = 0, has_next_oli = 0;
 
 		end++;
 
@@ -1894,11 +1894,11 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 
 
 /* parse_list • parsing ordered or unordered list block */
-static size_t
-parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags flags)
+static std::size_t
+parse_list(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, list_flags flags)
 {
 	buffer *work = 0;
-	size_t i = 0, j;
+	std::size_t i = 0, j;
 
 	work = newbuf(doc, BUFFER_BLOCK);
 	bool end_list = false;
@@ -1917,11 +1917,11 @@ parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags fla
 }
 
 /* parse_atxheader • parsing of atx-style headers */
-static size_t
-parse_atxheader(buffer *ob, document *doc, uint8_t *data, size_t size)
+static std::size_t
+parse_atxheader(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	size_t level = 0;
-	size_t i, end, skip;
+	std::size_t level = 0;
+	std::size_t i, end, skip;
 
 	while (level < size && level < 6 && data[level] == '#')
 		level++;
@@ -1952,7 +1952,7 @@ parse_atxheader(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 /* parse_footnote_def • parse a single footnote definition */
 static void
-parse_footnote_def(buffer *ob, document *doc, unsigned int num, uint8_t *data, size_t size)
+parse_footnote_def(buffer *ob, document *doc, unsigned int num, std::uint8_t *data, std::size_t size)
 {
 	buffer *work = 0;
 	work = newbuf(doc, BUFFER_SPAN);
@@ -1990,15 +1990,15 @@ parse_footnote_list(buffer *ob, document *doc, struct footnote_list *footnotes)
 /* htmlblock_is_end • check for end of HTML block : </tag>( *)\n */
 /*	returns tag length on match, 0 otherwise */
 /*	assumes data starts with "<" */
-static size_t
+static std::size_t
 htmlblock_is_end(
 	const char *tag,
-	size_t tag_len,
+	std::size_t tag_len,
 	document */*doc*/,
-	uint8_t *data,
-	size_t size)
+	std::uint8_t *data,
+	std::size_t size)
 {
-	size_t i = tag_len + 3, w;
+	std::size_t i = tag_len + 3, w;
 
 	/* try to match the end tag */
 	/* note: we're not considering tags like "</tag >" which are still valid */
@@ -2017,15 +2017,15 @@ htmlblock_is_end(
 
 /* htmlblock_find_end • try to find HTML block ending tag */
 /*	returns the length on match, 0 otherwise */
-static size_t
+static std::size_t
 htmlblock_find_end(
 	const char *tag,
-	size_t tag_len,
+	std::size_t tag_len,
 	document *doc,
-	uint8_t *data,
-	size_t size)
+	std::uint8_t *data,
+	std::size_t size)
 {
-	size_t i = 0, w;
+	std::size_t i = 0, w;
 
 	while (1) {
 		while (i < size && data[i] != '<') i++;
@@ -2040,15 +2040,15 @@ htmlblock_find_end(
 /* htmlblock_find_end_strict • try to find end of HTML block in strict mode */
 /*	(it must be an unindented line, and have a blank line afterwads) */
 /*	returns the length on match, 0 otherwise */
-static size_t
+static std::size_t
 htmlblock_find_end_strict(
 	const char *tag,
-	size_t tag_len,
+	std::size_t tag_len,
 	document *doc,
-	uint8_t *data,
-	size_t size)
+	std::uint8_t *data,
+	std::size_t size)
 {
-	size_t i = 0, mark;
+	std::size_t i = 0, mark;
 
 	while (1) {
 		mark = i;
@@ -2065,11 +2065,11 @@ htmlblock_find_end_strict(
 }
 
 /* parse_htmlblock • parsing of inline HTML block */
-static size_t
-parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_render)
+static std::size_t
+parse_htmlblock(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, bool do_render)
 {
-	size_t work_size = 0;
-	size_t i, j = 0, tag_len, tag_end;
+	std::size_t work_size = 0;
+	std::size_t i, j = 0, tag_len, tag_end;
 	const char *curtag = nullptr;
 
 	/* identification of the opening tag */
@@ -2101,7 +2101,7 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 			if (j) {
 				work_size = i + j;
 				if (do_render)
-					doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
+					doc->md->html_block(*ob, std::span<const std::uint8_t>(data, work_size));
 				return work_size;
 			}
 		}
@@ -2118,7 +2118,7 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 				if (j) {
 					work_size = i + j;
 					if (do_render)
-						doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
+						doc->md->html_block(*ob, std::span<const std::uint8_t>(data, work_size));
 					return work_size;
 				}
 			}
@@ -2129,12 +2129,12 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 	}
 
 	/* looking for a matching closing tag in strict mode */
-	tag_len = strlen(curtag);
+	tag_len = std::strlen(curtag);
 	tag_end = htmlblock_find_end_strict(curtag, tag_len, doc, data, size);
 
 	/* if not found, trying a second pass looking for indented match */
 	/* but not if tag is "ins" or "del" (following original Markdown.pl) */
-	if (!tag_end && strcmp(curtag, "ins") != 0 && strcmp(curtag, "del") != 0)
+	if (!tag_end && std::strcmp(curtag, "ins") != 0 && std::strcmp(curtag, "del") != 0)
 		tag_end = htmlblock_find_end(curtag, tag_len, doc, data, size);
 
 	if (!tag_end)
@@ -2143,7 +2143,7 @@ parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_r
 	/* the end of the block has been found */
 	work_size = tag_end;
 	if (do_render)
-		doc->md->html_block(*ob, std::span<const uint8_t>(data, work_size));
+		doc->md->html_block(*ob, std::span<const std::uint8_t>(data, work_size));
 
 	return tag_end;
 }
@@ -2152,13 +2152,13 @@ static void
 parse_table_row(
 	buffer *ob,
 	document *doc,
-	uint8_t *data,
-	size_t size,
-	size_t columns,
+	std::uint8_t *data,
+	std::size_t size,
+	std::size_t columns,
 	table_flags *col_data,
 	table_flags header_flag)
 {
-	size_t i = 0, col, len;
+	std::size_t i = 0, col, len;
 	buffer *row_work = 0;
 
 	row_work = newbuf(doc, BUFFER_SPAN);
@@ -2167,7 +2167,7 @@ parse_table_row(
 		i++;
 
 	for (col = 0; col < columns && i < size; ++col) {
-		size_t cell_start, cell_end;
+		std::size_t cell_start, cell_end;
 		buffer *cell_work;
 
 		cell_work = newbuf(doc, BUFFER_SPAN);
@@ -2209,17 +2209,17 @@ parse_table_row(
 	popbuf(doc, BUFFER_SPAN);
 }
 
-static size_t
+static std::size_t
 parse_table_header(
 	buffer *ob,
 	document *doc,
-	uint8_t *data,
-	size_t size,
-	size_t *columns,
+	std::uint8_t *data,
+	std::size_t size,
+	std::size_t *columns,
 	std::vector<table_flags> &column_data)
 {
 	int pipes;
-	size_t i = 0, col, header_end, under_end;
+	std::size_t i = 0, col, header_end, under_end;
 
 	pipes = 0;
 	while (i < size && data[i] != '\n')
@@ -2256,7 +2256,7 @@ parse_table_header(
 		under_end++;
 
 	for (col = 0; col < *columns && i < under_end; ++col) {
-		size_t dashes = 0;
+		std::size_t dashes = 0;
 
 		while (i < under_end && data[i] == ' ')
 			i++;
@@ -2301,20 +2301,20 @@ parse_table_header(
 	return under_end + 1;
 }
 
-static size_t
+static std::size_t
 parse_table(
 	buffer *ob,
 	document *doc,
-	uint8_t *data,
-	size_t size)
+	std::uint8_t *data,
+	std::size_t size)
 {
-	size_t i;
+	std::size_t i;
 
 	buffer *work = 0;
 	buffer *header_work = 0;
 	buffer *body_work = 0;
 
-	size_t columns = 0;
+	std::size_t columns = 0;
 	std::vector<table_flags> col_data;
 
 	work = newbuf(doc, BUFFER_BLOCK);
@@ -2325,7 +2325,7 @@ parse_table(
 	if (i > 0) {
 
 		while (i < size) {
-			size_t row_start;
+			std::size_t row_start;
 			int pipes = 0;
 
 			row_start = i;
@@ -2364,10 +2364,10 @@ parse_table(
 
 /* parse_block • parsing of one block, returning next uint8_t to parse */
 static void
-parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
+parse_block(buffer *ob, document *doc, std::uint8_t *data, std::size_t size)
 {
-	size_t beg, end, i;
-	uint8_t *txt_data;
+	std::size_t beg, end, i;
+	std::uint8_t *txt_data;
 	beg = 0;
 
 	if (doc->work_bufs[BUFFER_SPAN].used +
@@ -2430,15 +2430,15 @@ parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 
 /* is_footnote • returns whether a line is a footnote definition or not */
 static bool
-is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct footnote_list *list)
+is_footnote(const std::uint8_t *data, std::size_t beg, std::size_t end, std::size_t *last, struct footnote_list *list)
 {
-	size_t i = 0;
+	std::size_t i = 0;
 	buffer contents;
-	size_t ind = 0;
+	std::size_t ind = 0;
 	bool in_empty = false;
-	size_t start = 0;
+	std::size_t start = 0;
 
-	size_t id_offset, id_end;
+	std::size_t id_offset, id_end;
 
 	/* up to 3 optional leading spaces */
 	if (beg + 3 >= end) return 0;
@@ -2533,14 +2533,14 @@ is_footnote(const uint8_t *data, size_t beg, size_t end, size_t *last, struct fo
 
 /* is_ref • returns whether a line is a reference or not */
 static bool
-is_ref(const uint8_t *data, size_t beg, size_t end, size_t *last, struct link_ref **refs)
+is_ref(const std::uint8_t *data, std::size_t beg, std::size_t end, std::size_t *last, struct link_ref **refs)
 {
 /*	int n; */
-	size_t i = 0;
-	size_t id_offset, id_end;
-	size_t link_offset, link_end;
-	size_t title_offset, title_end;
-	size_t line_end;
+	std::size_t i = 0;
+	std::size_t id_offset, id_end;
+	std::size_t link_offset, link_end;
+	std::size_t title_offset, title_end;
+	std::size_t line_end;
 
 	/* up to 3 optional leading spaces */
 	if (beg + 3 >= end) return 0;
@@ -2642,7 +2642,7 @@ is_ref(const uint8_t *data, size_t beg, size_t end, size_t *last, struct link_re
 	return 1;
 }
 
-static void expand_tabs(buffer *ob, const uint8_t *line, size_t size)
+static void expand_tabs(buffer *ob, const std::uint8_t *line, std::size_t size)
 {
 	/* This code makes two assumptions:
 	 * - Input is valid UTF-8.  (Any byte with top two bits 10 is skipped,
@@ -2650,10 +2650,10 @@ static void expand_tabs(buffer *ob, const uint8_t *line, size_t size)
 	 * - Input contains no combining characters.  (Combining characters
 	 *   should be skipped but are not.)
 	 */
-	size_t  i = 0, tab = 0;
+	std::size_t  i = 0, tab = 0;
 
 	while (i < size) {
-		size_t org = i;
+		std::size_t org = i;
 
 		while (i < size && line[i] != '\t') {
 			/* ignore UTF-8 continuation bytes */
@@ -2705,50 +2705,50 @@ document::document(
 	doc->syntax_mask = renderer->enabled();
 	doc->md = std::move(renderer);
 
-	memset(doc->active_char, 0x0, 256);
+	std::memset(doc->active_char, 0x0, 256);
 
 	if (any(extensions & extensions::underline) && any(doc->syntax_mask & syntax::underline)) {
-		doc->active_char['_'] = static_cast<uint8_t>(markdown_char::emphasis);
+		doc->active_char['_'] = static_cast<std::uint8_t>(markdown_char::emphasis);
 	}
 
 	if (any(doc->syntax_mask & (syntax::emphasis | syntax::double_emphasis | syntax::triple_emphasis))) {
-		doc->active_char['*'] = static_cast<uint8_t>(markdown_char::emphasis);
-		doc->active_char['_'] = static_cast<uint8_t>(markdown_char::emphasis);
+		doc->active_char['*'] = static_cast<std::uint8_t>(markdown_char::emphasis);
+		doc->active_char['_'] = static_cast<std::uint8_t>(markdown_char::emphasis);
 		if (any(extensions & extensions::strikethrough))
-			doc->active_char['~'] = static_cast<uint8_t>(markdown_char::emphasis);
+			doc->active_char['~'] = static_cast<std::uint8_t>(markdown_char::emphasis);
 		if (any(extensions & extensions::highlight))
-			doc->active_char['='] = static_cast<uint8_t>(markdown_char::emphasis);
+			doc->active_char['='] = static_cast<std::uint8_t>(markdown_char::emphasis);
 	}
 
 	if (any(doc->syntax_mask & syntax::code_span))
-		doc->active_char['`'] = static_cast<uint8_t>(markdown_char::code_span);
+		doc->active_char['`'] = static_cast<std::uint8_t>(markdown_char::code_span);
 
 	if (any(doc->syntax_mask & syntax::line_break))
-		doc->active_char['\n'] = static_cast<uint8_t>(markdown_char::line_break);
+		doc->active_char['\n'] = static_cast<std::uint8_t>(markdown_char::line_break);
 
 	if (any(doc->syntax_mask & (syntax::image | syntax::link | syntax::footnotes | syntax::footnote_ref))) {
-		doc->active_char['['] = static_cast<uint8_t>(markdown_char::link);
-		doc->active_char['!'] = static_cast<uint8_t>(markdown_char::image);
+		doc->active_char['['] = static_cast<std::uint8_t>(markdown_char::link);
+		doc->active_char['!'] = static_cast<std::uint8_t>(markdown_char::image);
 	}
 
-	doc->active_char['<'] = static_cast<uint8_t>(markdown_char::langle);
-	doc->active_char['\\'] = static_cast<uint8_t>(markdown_char::escape);
-	doc->active_char['&'] = static_cast<uint8_t>(markdown_char::entity);
+	doc->active_char['<'] = static_cast<std::uint8_t>(markdown_char::langle);
+	doc->active_char['\\'] = static_cast<std::uint8_t>(markdown_char::escape);
+	doc->active_char['&'] = static_cast<std::uint8_t>(markdown_char::entity);
 
 	if (any(extensions & extensions::autolink)) {
-		doc->active_char[':'] = static_cast<uint8_t>(markdown_char::autolink_url);
-		doc->active_char['@'] = static_cast<uint8_t>(markdown_char::autolink_email);
-		doc->active_char['w'] = static_cast<uint8_t>(markdown_char::autolink_www);
+		doc->active_char[':'] = static_cast<std::uint8_t>(markdown_char::autolink_url);
+		doc->active_char['@'] = static_cast<std::uint8_t>(markdown_char::autolink_email);
+		doc->active_char['w'] = static_cast<std::uint8_t>(markdown_char::autolink_www);
 	}
 
 	if (any(extensions & extensions::superscript))
-		doc->active_char['^'] = static_cast<uint8_t>(markdown_char::superscript);
+		doc->active_char['^'] = static_cast<std::uint8_t>(markdown_char::superscript);
 
 	if (any(extensions & extensions::quote))
-		doc->active_char['"'] = static_cast<uint8_t>(markdown_char::quote);
+		doc->active_char['"'] = static_cast<std::uint8_t>(markdown_char::quote);
 
 	if (any(extensions & extensions::math))
-		doc->active_char['$'] = static_cast<uint8_t>(markdown_char::math);
+		doc->active_char['$'] = static_cast<std::uint8_t>(markdown_char::math);
 
 	/* Extension data */
 	doc->ext_flags = extensions;
@@ -2757,13 +2757,13 @@ document::document(
 }
 
 void
-document::render(buffer &ob, const uint8_t *data, size_t size)
+document::render(buffer &ob, const std::uint8_t *data, std::size_t size)
 {
 	document *doc = this;
-	static const uint8_t UTF8_BOM[] = {0xEF, 0xBB, 0xBF};
+	static const std::uint8_t UTF8_BOM[] = {0xEF, 0xBB, 0xBF};
 
 	buffer text;
-	size_t beg, end;
+	std::size_t beg, end;
 
 	int footnotes_enabled;
 
@@ -2777,7 +2777,7 @@ document::render(buffer &ob, const uint8_t *data, size_t size)
 
 	/* Skip a possible UTF-8 BOM, even though the Unicode standard
 	 * discourages having these in UTF-8 documents */
-	if (size >= 3 && memcmp(data, UTF8_BOM, 3) == 0)
+	if (size >= 3 && std::memcmp(data, UTF8_BOM, 3) == 0)
 		beg += 3;
 
 	while (beg < size) /* iterating over lines */

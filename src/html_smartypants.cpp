@@ -15,19 +15,19 @@ struct smartypants_data {
 	bool in_dquote;
 };
 
-static size_t smartypants_cb__ltag(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__period(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__number(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__dash(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__parens(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
-static size_t smartypants_cb__escape(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size);
+static std::size_t smartypants_cb__ltag(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__period(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__number(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__dash(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__parens(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
+static std::size_t smartypants_cb__escape(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size);
 
-static size_t (*smartypants_cb_ptrs[])
-	(buffer *, struct smartypants_data *, uint8_t, const uint8_t *, size_t) =
+static std::size_t (*smartypants_cb_ptrs[])
+	(buffer *, struct smartypants_data *, std::uint8_t, const std::uint8_t *, std::size_t) =
 {
 	nullptr,				/* 0 */
 	smartypants_cb__dash,	/* 1 */
@@ -42,7 +42,7 @@ static size_t (*smartypants_cb_ptrs[])
 	smartypants_cb__escape, /* 10 */
 };
 
-static const uint8_t smartypants_cb_chars[UINT8_MAX+1] = {
+static const std::uint8_t smartypants_cb_chars[UINT8_MAX+1] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 4, 0, 0, 0, 5, 3, 2, 0, 0, 0, 0, 1, 6, 0,
@@ -62,9 +62,9 @@ static const uint8_t smartypants_cb_chars[UINT8_MAX+1] = {
 };
 
 static bool
-word_boundary(uint8_t c)
+word_boundary(std::uint8_t c)
 {
-	return c == 0 || isspace(c) || ispunct(c);
+	return c == 0 || std::isspace(c) || std::ispunct(c);
 }
 
 /*
@@ -72,15 +72,15 @@ word_boundary(uint8_t c)
 	returns the length of the sequence of characters that makes up the single-
 	quote.  Otherwise, returns zero.
 */
-static size_t
-squote_len(const uint8_t *text, size_t size)
+static std::size_t
+squote_len(const std::uint8_t *text, std::size_t size)
 {
 	static const char* single_quote_list[] = { "'", "&#39;", "&#x27;", "&apos;", nullptr };
 	const char* const* p;
 
 	for (p = single_quote_list; *p; ++p) {
-		size_t len = strlen(*p);
-		if (size >= len && memcmp(text, *p, len) == 0) {
+		std::size_t len = std::strlen(*p);
+		if (size >= len && std::memcmp(text, *p, len) == 0) {
 			return len;
 		}
 	}
@@ -90,7 +90,7 @@ squote_len(const uint8_t *text, size_t size)
 
 /* Converts " or ' at very beginning or end of a word to left or right quote */
 static bool
-smartypants_quotes(buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t quote, bool *is_open)
+smartypants_quotes(buffer *ob, std::uint8_t previous_char, std::uint8_t next_char, std::uint8_t quote, bool *is_open)
 {
 	char ent[8];
 
@@ -100,7 +100,7 @@ smartypants_quotes(buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t
 	if (!(*is_open) && !word_boundary(previous_char))
 		return false;
 
-	snprintf(ent, sizeof(ent), "&%c%cquo;", (*is_open) ? 'r' : 'l', quote);
+	std::snprintf(ent, sizeof(ent), "&%c%cquo;", (*is_open) ? 'r' : 'l', quote);
 	*is_open = !(*is_open);
 	buffer_puts(ob, ent);
 	return true;
@@ -112,17 +112,17 @@ smartypants_quotes(buffer *ob, uint8_t previous_char, uint8_t next_char, uint8_t
 	'squote_text' points to the original single quote, and 'squote_size' is its length.
 	'text' points at the last character of the single-quote, e.g. ' or ;
 */
-static size_t
-smartypants_squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size,
-				   const uint8_t *squote_text, size_t squote_size)
+static std::size_t
+smartypants_squote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size,
+				   const std::uint8_t *squote_text, std::size_t squote_size)
 {
 	if (size >= 2) {
 		auto t1 = static_cast<std::uint8_t>(std::tolower(text[1]));
-		size_t next_squote_len = squote_len(text+1, size-1);
+		std::size_t next_squote_len = squote_len(text+1, size-1);
 
 		/* convert '' to &ldquo; or &rdquo; */
 		if (next_squote_len > 0) {
-			uint8_t next_char = (size > 1+next_squote_len) ? text[1+next_squote_len] : 0;
+			std::uint8_t next_char = (size > 1+next_squote_len) ? text[1+next_squote_len] : 0;
 			if (smartypants_quotes(ob, previous_char, next_char, 'd', &smrt->in_dquote))
 				return next_squote_len;
 		}
@@ -156,19 +156,19 @@ smartypants_squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_c
 }
 
 /* Converts ' to left or right single quote. */
-static size_t
-smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__squote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size)
 {
 	return smartypants_squote(ob, smrt, previous_char, text, size, text, 1);
 }
 
 /* Converts (c), (r), (tm) */
-static size_t
-smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	if (size >= 3) {
-		auto t1 = static_cast<uint8_t>(std::tolower(text[1]));
-		auto t2 = static_cast<uint8_t>(std::tolower(text[2]));
+		auto t1 = static_cast<std::uint8_t>(std::tolower(text[1]));
+		auto t2 = static_cast<std::uint8_t>(std::tolower(text[2]));
 
 		if (t1 == 'c' && t2 == ')') {
 			HOEDOWN_BUFPUTSL(ob, "&copy;");
@@ -191,8 +191,8 @@ smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*
 }
 
 /* Converts "--" to em-dash, etc. */
-static size_t
-smartypants_cb__dash(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__dash(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	if (size >= 3 && text[1] == '-' && text[2] == '-') {
 		HOEDOWN_BUFPUTSL(ob, "&mdash;");
@@ -209,11 +209,11 @@ smartypants_cb__dash(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*pr
 }
 
 /* Converts &quot; etc. */
-static size_t
-smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size)
 {
-	size_t len;
-	if (size >= 6 && memcmp(text, "&quot;", 6) == 0) {
+	std::size_t len;
+	if (size >= 6 && std::memcmp(text, "&quot;", 6) == 0) {
 		if (smartypants_quotes(ob, previous_char, size >= 7 ? text[6] : 0, 'd', &smrt->in_dquote))
 			return 5;
 	}
@@ -223,7 +223,7 @@ smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_
 		return (len-1) + smartypants_squote(ob, smrt, previous_char, text+(len-1), size-(len-1), text, len);
 	}
 
-	if (size >= 4 && memcmp(text, "&#0;", 4) == 0)
+	if (size >= 4 && std::memcmp(text, "&#0;", 4) == 0)
 		return 3;
 
 	buffer_putc(ob, '&');
@@ -231,8 +231,8 @@ smartypants_cb__amp(buffer *ob, struct smartypants_data *smrt, uint8_t previous_
 }
 
 /* Converts "..." to ellipsis */
-static size_t
-smartypants_cb__period(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__period(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	if (size >= 3 && text[1] == '.' && text[2] == '.') {
 		HOEDOWN_BUFPUTSL(ob, "&hellip;");
@@ -249,8 +249,8 @@ smartypants_cb__period(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*
 }
 
 /* Converts `` to opening double quote */
-static size_t
-smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size)
 {
 	if (size >= 2 && text[1] == '`') {
 		if (smartypants_quotes(ob, previous_char, size >= 3 ? text[2] : 0, 'd', &smrt->in_dquote))
@@ -262,8 +262,8 @@ smartypants_cb__backtick(buffer *ob, struct smartypants_data *smrt, uint8_t prev
 }
 
 /* Converts 1/2, 1/4, 3/4 */
-static size_t
-smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, uint8_t previous_char, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size)
 {
 	if (word_boundary(previous_char) && size >= 3) {
 		if (text[0] == '1' && text[1] == '/' && text[2] == '2') {
@@ -295,8 +295,8 @@ smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, uint8_t pr
 }
 
 /* Converts " to left or right double quote */
-static size_t
-smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, uint8_t previous_char, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previous_char, const std::uint8_t *text, std::size_t size)
 {
 	if (!smartypants_quotes(ob, previous_char, size > 0 ? text[1] : 0, 'd', &smrt->in_dquote))
 		HOEDOWN_BUFPUTSL(ob, "&quot;");
@@ -304,20 +304,20 @@ smartypants_cb__dquote(buffer *ob, struct smartypants_data *smrt, uint8_t previo
 	return 0;
 }
 
-static size_t
-smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	static const char *skip_tags[] = {
 	  "pre", "code", "var", "samp", "kbd", "math", "script", "style"
 	};
-	static const size_t skip_tags_count = 8;
+	static const std::size_t skip_tags_count = 8;
 
-	size_t tag, i = 0;
+	std::size_t tag, i = 0;
 
 	/* This is a comment. Copy everything verbatim until --> or EOF is seen. */
-	if (i + 4 < size && memcmp(text + i, "<!--", 4) == 0) {
+	if (i + 4 < size && std::memcmp(text + i, "<!--", 4) == 0) {
 		i += 4;
-		while (i + 3 < size && memcmp(text + i, "-->",  3) != 0)
+		while (i + 3 < size && std::memcmp(text + i, "-->",  3) != 0)
 			i++;
 		i += 3;
 		buffer_put(ob, text, i + 1);
@@ -354,8 +354,8 @@ smartypants_cb__ltag(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*pr
 	return i;
 }
 
-static size_t
-smartypants_cb__escape(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*previous_char*/, const uint8_t *text, size_t size)
+static std::size_t
+smartypants_cb__escape(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	if (size < 2)
 		return 0;
@@ -378,9 +378,9 @@ smartypants_cb__escape(buffer *ob, struct smartypants_data */*smrt*/, uint8_t /*
 
 #if 0
 static struct {
-    uint8_t c0;
-    const uint8_t *pattern;
-    const uint8_t *entity;
+    std::uint8_t c0;
+    const std::uint8_t *pattern;
+    const std::uint8_t *entity;
     int skip;
 } smartypants_subs[] = {
     { '\'', "'s>",      "&rsquo;",  0 },
@@ -407,9 +407,9 @@ static struct {
 #endif
 
 void
-html_smartypants(buffer *ob, const uint8_t *text, size_t size)
+html_smartypants(buffer *ob, const std::uint8_t *text, std::size_t size)
 {
-	size_t i;
+	std::size_t i;
 	struct smartypants_data smrt = {false, false};
 
 	if (!text)
@@ -418,8 +418,8 @@ html_smartypants(buffer *ob, const uint8_t *text, size_t size)
 	buffer_grow(ob, size);
 
 	for (i = 0; i < size; ++i) {
-		size_t org;
-		uint8_t action = 0;
+		std::size_t org;
+		std::uint8_t action = 0;
 
 		org = i;
 		while (i < size && (action = smartypants_cb_chars[text[i]]) == 0)

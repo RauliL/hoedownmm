@@ -20,24 +20,24 @@ void
 print_help(const char *basename)
 {
 	/* usage */
-	printf("Usage: %s [OPTION]... [FILE]\n\n", basename);
+	std::printf("Usage: %s [OPTION]... [FILE]\n\n", basename);
 
 	/* description */
-	printf("Apply SmartyPants smart punctuation to the HTML in FILE (or standard input), and output the resulting HTML to standard output.\n\n");
+	std::printf("Apply SmartyPants smart punctuation to the HTML in FILE (or standard input), and output the resulting HTML to standard output.\n\n");
 
 	/* main options */
-	printf("Main options:\n");
+	std::printf("Main options:\n");
 	print_option('T', "time", "Show time spent in SmartyPants processing.");
 	print_option('i', "input-unit=N", "Reading block size. Default is " str(DEF_IUNIT) ".");
 	print_option('o', "output-unit=N", "Writing block size. Default is " str(DEF_OUNIT) ".");
 	print_option('h', "help", "Print this help text.");
 	print_option('v', "version", "Print Hoedown version.");
-	printf("\n");
+	std::printf("\n");
 
 	/* ending */
-	printf("Options are processed in order, so in case of contradictory options the last specified stands.\n\n");
+	std::printf("Options are processed in order, so in case of contradictory options the last specified stands.\n\n");
 
-	printf("When FILE is '-', read standard input. If no FILE was given, read standard input. Use '--' to signal end of option parsing. "
+	std::printf("When FILE is '-', read standard input. If no FILE was given, read standard input. Use '--' to signal end of option parsing. "
 	       "Exit status is 0 if no errors occurred, 1 with option parsing errors, 4 with memory allocation errors or 5 with I/O errors.\n\n");
 }
 
@@ -52,8 +52,8 @@ struct option_data {
 	bool show_time;
 
 	/* I/O */
-	size_t iunit;
-	size_t ounit;
+	std::size_t iunit;
+	std::size_t ounit;
 	const char *filename;
 };
 
@@ -94,7 +94,7 @@ parse_short_option(char opt, char *next, void *opaque)
 		return 2;
 	}
 
-	fprintf(stderr, "Wrong option '-%c' found.\n", opt);
+	std::fprintf(stderr, "Wrong option '-%c' found.\n", opt);
 	return 0;
 }
 
@@ -105,35 +105,35 @@ parse_long_option(char *opt, char *next, void *opaque)
 	long int num = 0;
 	bool isNum = next ? parseint(next, &num) : false;
 
-	if (strcmp(opt, "help")==0) {
+	if (std::strcmp(opt, "help")==0) {
 		print_help(data->basename);
 		data->done = true;
 		return 0;
 	}
 
-	if (strcmp(opt, "version")==0) {
+	if (std::strcmp(opt, "version")==0) {
 		print_version();
 		data->done = true;
 		return 0;
 	}
 
-	if (strcmp(opt, "time")==0) {
+	if (std::strcmp(opt, "time")==0) {
 		data->show_time = true;
 		return 1;
 	}
 
 	/* FIXME: validation */
 
-	if (strcmp(opt, "input-unit")==0 && isNum) {
+	if (std::strcmp(opt, "input-unit")==0 && isNum) {
 		data->iunit = num;
 		return 2;
 	}
-	if (strcmp(opt, "output-unit")==0 && isNum) {
+	if (std::strcmp(opt, "output-unit")==0 && isNum) {
 		data->ounit = num;
 		return 2;
 	}
 
-	fprintf(stderr, "Wrong option '--%s' found.\n", opt);
+	std::fprintf(stderr, "Wrong option '--%s' found.\n", opt);
 	return 0;
 }
 
@@ -144,11 +144,11 @@ parse_argument(int argn, char *arg, bool is_forced, void *opaque)
 
 	if (argn == 0) {
 		/* Input file */
-		if (strcmp(arg, "-")!=0 || is_forced) data->filename = arg;
+		if (std::strcmp(arg, "-")!=0 || is_forced) data->filename = arg;
 		return 1;
 	}
 
-	fprintf(stderr, "Too many arguments.\n");
+	std::fprintf(stderr, "Too many arguments.\n");
 	return 0;
 }
 
@@ -160,7 +160,7 @@ main(int argc, char **argv)
 {
 	struct option_data data;
 	/*struct timespec start, end;*/
-	FILE *file = stdin;
+	std::FILE *file = stdin;
 
 	/* Parse options */
 	data.basename = argv[0];
@@ -179,7 +179,7 @@ main(int argc, char **argv)
 		file = open_input(data.filename);
 		if (!file) {
 			char message[128];
-			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
+			std::fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
 			return 5;
 		}
 	}
@@ -188,18 +188,18 @@ main(int argc, char **argv)
 	buffer input;
 	input.reserve(data.iunit);
 
-	while (!feof(file)) {
-		if (ferror(file)) {
-			fprintf(stderr, "I/O errors found while reading input.\n");
+	while (!std::feof(file)) {
+		if (std::ferror(file)) {
+			std::fprintf(stderr, "I/O errors found while reading input.\n");
 			return 5;
 		}
-		const size_t before = input.size();
+		const std::size_t before = input.size();
 		input.resize(before + data.iunit);
-		const size_t nread = fread(input.data() + before, 1, data.iunit, file);
+		const std::size_t nread = std::fread(input.data() + before, 1, data.iunit, file);
 		input.resize(before + nread);
 	}
 
-	if (file != stdin) fclose(file);
+	if (file != stdin) std::fclose(file);
 
 	/* Perform SmartyPants processing */
 	buffer output;
@@ -210,7 +210,7 @@ main(int argc, char **argv)
 	/*clock_gettime(CLOCK_MONOTONIC, &end);*/
 
 	/* Write the result to stdout */
-	(void)fwrite(output.data(), 1, output.size(), stdout);
+	(void)std::fwrite(output.data(), 1, output.size(), stdout);
 
 	/* Show rendering time */
 	if (data.show_time) {
@@ -223,8 +223,8 @@ main(int argc, char **argv)
 		*/
 	}
 
-	if (ferror(stdout)) {
-		fprintf(stderr, "I/O errors found while writing output.\n");
+	if (std::ferror(stdout)) {
+		std::fprintf(stderr, "I/O errors found while writing output.\n");
 		return 5;
 	}
 

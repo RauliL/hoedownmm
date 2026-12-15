@@ -32,7 +32,7 @@ namespace hoedown {
  * All other characters will be escaped to %XX.
  *
  */
-static const uint8_t HREF_SAFE[UINT8_MAX+1] = {
+static const std::uint8_t HREF_SAFE[UINT8_MAX+1] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -52,10 +52,10 @@ static const uint8_t HREF_SAFE[UINT8_MAX+1] = {
 };
 
 void
-escape_href(buffer *ob, const uint8_t *data, size_t size)
+escape_href(buffer *ob, const std::uint8_t *data, std::size_t size)
 {
 	static const char hex_chars[] = "0123456789ABCDEF";
-	size_t  i = 0, mark;
+	std::size_t  i = 0, mark;
 	char hex_str[3];
 
 	hex_str[0] = '%';
@@ -106,7 +106,7 @@ escape_href(buffer *ob, const uint8_t *data, size_t size)
 		default:
 			hex_str[1] = hex_chars[(data[i] >> 4) & 0xF];
 			hex_str[2] = hex_chars[data[i] & 0xF];
-			buffer_put(ob, (uint8_t *)hex_str, 3);
+			buffer_put(ob, (std::uint8_t *)hex_str, 3);
 		}
 
 		i++;
@@ -125,7 +125,7 @@ escape_href(buffer *ob, const uint8_t *data, size_t size)
  * / --> &#x2F;     forward slash is included as it helps end an HTML entity
  *
  */
-static const uint8_t HTML_ESCAPE_TABLE[UINT8_MAX+1] = {
+static const std::uint8_t HTML_ESCAPE_TABLE[UINT8_MAX+1] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 1, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 4,
@@ -155,9 +155,9 @@ static const char *HTML_ESCAPES[] = {
 };
 
 void
-escape_html(buffer *ob, const uint8_t *data, size_t size, bool secure)
+escape_html(buffer *ob, const std::uint8_t *data, std::size_t size, bool secure)
 {
-	size_t i = 0, mark;
+	std::size_t i = 0, mark;
 
 	while (1) {
 		mark = i;

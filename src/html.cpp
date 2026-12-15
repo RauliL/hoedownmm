@@ -35,9 +35,9 @@ public:
 };
 
 html_tag
-html_is_tag(const uint8_t *data, size_t size, const char *tagname)
+html_is_tag(const std::uint8_t *data, std::size_t size, const char *tagname)
 {
-	size_t i;
+	std::size_t i;
 	bool closed = false;
 
 	if (size < 3 || data[0] != '<')
@@ -61,7 +61,7 @@ html_is_tag(const uint8_t *data, size_t size, const char *tagname)
 	if (i == size)
 		return html_tag::none;
 
-	if (isspace(data[i]) || data[i] == '>')
+	if (std::isspace(data[i]) || data[i] == '>')
 		return closed ? html_tag::close : html_tag::open;
 
 	return html_tag::none;
@@ -71,7 +71,7 @@ html_is_tag(const uint8_t *data, size_t size, const char *tagname)
  * GENERIC RENDERER *
  ********************/
 bool
-html_renderer::autolink(buffer &out, std::span<const uint8_t> link, autolink_type type)
+html_renderer::autolink(buffer &out, std::span<const std::uint8_t> link, autolink_type type)
 {
 	buffer *ob = &out;
 
@@ -105,7 +105,7 @@ html_renderer::autolink(buffer &out, std::span<const uint8_t> link, autolink_typ
 }
 
 void
-html_renderer::block_code(buffer &out, std::span<const uint8_t> text, std::span<const uint8_t> lang)
+html_renderer::block_code(buffer &out, std::span<const std::uint8_t> text, std::span<const std::uint8_t> lang)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -127,7 +127,7 @@ html_renderer::block_code(buffer &out, std::span<const uint8_t> text, std::span<
 }
 
 void
-html_renderer::block_quote(buffer &out, std::span<const uint8_t> content)
+html_renderer::block_quote(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -139,7 +139,7 @@ html_renderer::block_quote(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::code_span(buffer &out, std::span<const uint8_t> text)
+html_renderer::code_span(buffer &out, std::span<const std::uint8_t> text)
 {
 	buffer *ob = &out;
 
@@ -150,7 +150,7 @@ html_renderer::code_span(buffer &out, std::span<const uint8_t> text)
 }
 
 bool
-html_renderer::strikethrough(buffer &out, std::span<const uint8_t> content)
+html_renderer::strikethrough(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -164,7 +164,7 @@ html_renderer::strikethrough(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::double_emphasis(buffer &out, std::span<const uint8_t> content)
+html_renderer::double_emphasis(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -179,7 +179,7 @@ html_renderer::double_emphasis(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::emphasis(buffer &out, std::span<const uint8_t> content)
+html_renderer::emphasis(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -191,7 +191,7 @@ html_renderer::emphasis(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::underline(buffer &out, std::span<const uint8_t> content)
+html_renderer::underline(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -206,7 +206,7 @@ html_renderer::underline(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::highlight(buffer &out, std::span<const uint8_t> content)
+html_renderer::highlight(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -221,7 +221,7 @@ html_renderer::highlight(buffer &out, std::span<const uint8_t> content)
 }
 
 bool
-html_renderer::quote(buffer &out, std::span<const uint8_t> content)
+html_renderer::quote(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -245,7 +245,7 @@ html_renderer::line_break(buffer &out)
 }
 
 void
-html_renderer::header(buffer &out, std::span<const uint8_t> content, int level)
+html_renderer::header(buffer &out, std::span<const std::uint8_t> content, int level)
 {
 	buffer *ob = &out;
 
@@ -263,7 +263,7 @@ html_renderer::header(buffer &out, std::span<const uint8_t> content, int level)
 }
 
 bool
-html_renderer::link(buffer &out, std::span<const uint8_t> content, std::span<const uint8_t> link, std::span<const uint8_t> title)
+html_renderer::link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title)
 {
 	buffer *ob = &out;
 
@@ -288,26 +288,26 @@ html_renderer::link(buffer &out, std::span<const uint8_t> content, std::span<con
 }
 
 void
-html_renderer::list(buffer &out, std::span<const uint8_t> content, list_flags flags)
+html_renderer::list(buffer &out, std::span<const std::uint8_t> content, list_flags flags)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
 	if (ob->size()) buffer_putc(ob, '\n');
-	buffer_put(ob, (const uint8_t *)(any(flags & list_flags::ordered) ? "<ol>\n" : "<ul>\n"), 5);
+	buffer_put(ob, (const std::uint8_t *)(any(flags & list_flags::ordered) ? "<ol>\n" : "<ul>\n"), 5);
 	if (!content.empty()) buffer_put(ob, content.data(), content.size());
-	buffer_put(ob, (const uint8_t *)(any(flags & list_flags::ordered) ? "</ol>\n" : "</ul>\n"), 6);
+	buffer_put(ob, (const std::uint8_t *)(any(flags & list_flags::ordered) ? "</ol>\n" : "</ul>\n"), 6);
 }
 
 void
-html_renderer::list_item(buffer &out, std::span<const uint8_t> content, list_flags /*flags*/)
+html_renderer::list_item(buffer &out, std::span<const std::uint8_t> content, list_flags /*flags*/)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
 	HOEDOWN_BUFPUTSL(ob, "<li>");
 	if (!content.empty()) {
-		size_t size = content.size();
+		std::size_t size = content.size();
 		while (size && content.data()[size - 1] == '\n')
 			size--;
 
@@ -317,26 +317,26 @@ html_renderer::list_item(buffer &out, std::span<const uint8_t> content, list_fla
 }
 
 void
-html_renderer::paragraph(buffer &out, std::span<const uint8_t> content)
+html_renderer::paragraph(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
-	size_t i = 0;
+	std::size_t i = 0;
 
 	if (ob->size()) buffer_putc(ob, '\n');
 
 	if (content.empty())
 		return;
 
-	while (i < content.size() && isspace(content.data()[i])) i++;
+	while (i < content.size() && std::isspace(content.data()[i])) i++;
 
 	if (i == content.size())
 		return;
 
 	HOEDOWN_BUFPUTSL(ob, "<p>");
 	if (any(impl_->flags & html_flags::hard_wrap)) {
-		size_t org;
+		std::size_t org;
 		while (i < content.size()) {
 			org = i;
 			while (i < content.size() && content.data()[i] != '\n')
@@ -362,12 +362,12 @@ html_renderer::paragraph(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::html_block(buffer &out, std::span<const uint8_t> text)
+html_renderer::html_block(buffer &out, std::span<const std::uint8_t> text)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
-	size_t org, sz;
+	std::size_t org, sz;
 
 	if (text.empty())
 		return;
@@ -392,7 +392,7 @@ html_renderer::html_block(buffer &out, std::span<const uint8_t> text)
 }
 
 bool
-html_renderer::triple_emphasis(buffer &out, std::span<const uint8_t> content)
+html_renderer::triple_emphasis(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -414,7 +414,7 @@ html_renderer::rule(buffer &out)
 }
 
 bool
-html_renderer::image(buffer &out, std::span<const uint8_t> link, std::span<const uint8_t> title, std::span<const uint8_t> alt)
+html_renderer::image(buffer &out, std::span<const std::uint8_t> link, std::span<const std::uint8_t> title, std::span<const std::uint8_t> alt)
 {
 	buffer *ob = &out;
 
@@ -436,7 +436,7 @@ html_renderer::image(buffer &out, std::span<const uint8_t> link, std::span<const
 }
 
 bool
-html_renderer::raw_html(buffer &out, std::span<const uint8_t> text)
+html_renderer::raw_html(buffer &out, std::span<const std::uint8_t> text)
 {
 	buffer *ob = &out;
 
@@ -456,7 +456,7 @@ html_renderer::raw_html(buffer &out, std::span<const uint8_t> text)
 }
 
 void
-html_renderer::table(buffer &out, std::span<const uint8_t> content)
+html_renderer::table(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -468,7 +468,7 @@ html_renderer::table(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::table_header(buffer &out, std::span<const uint8_t> content)
+html_renderer::table_header(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -480,7 +480,7 @@ html_renderer::table_header(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::table_body(buffer &out, std::span<const uint8_t> content)
+html_renderer::table_body(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -492,7 +492,7 @@ html_renderer::table_body(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::table_row(buffer &out, std::span<const uint8_t> content)
+html_renderer::table_row(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -503,7 +503,7 @@ html_renderer::table_row(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::table_cell(buffer &out, std::span<const uint8_t> content, table_flags flags)
+html_renderer::table_cell(buffer &out, std::span<const std::uint8_t> content, table_flags flags)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -542,7 +542,7 @@ html_renderer::table_cell(buffer &out, std::span<const uint8_t> content, table_f
 }
 
 bool
-html_renderer::superscript(buffer &out, std::span<const uint8_t> content)
+html_renderer::superscript(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -554,7 +554,7 @@ html_renderer::superscript(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::text(buffer &out, std::span<const uint8_t> content)
+html_renderer::text(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 
@@ -563,7 +563,7 @@ html_renderer::text(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::footnotes(buffer &out, std::span<const uint8_t> content)
+html_renderer::footnotes(buffer &out, std::span<const std::uint8_t> content)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
@@ -580,12 +580,12 @@ html_renderer::footnotes(buffer &out, std::span<const uint8_t> content)
 }
 
 void
-html_renderer::footnote_definition(buffer &out, std::span<const uint8_t> content, unsigned int num)
+html_renderer::footnote_definition(buffer &out, std::span<const std::uint8_t> content, unsigned int num)
 {
 	buffer *ob = &out;
 	if (!impl_->emit_blocks) return;
 
-	size_t i = 0;
+	std::size_t i = 0;
 	bool pfound = false;
 
 	/* insert anchor at the end of first paragraph block */
@@ -622,13 +622,13 @@ html_renderer::footnote_ref(buffer &out, unsigned int num)
 }
 
 bool
-html_renderer::math(buffer &out, std::span<const uint8_t> text, bool displaymode)
+html_renderer::math(buffer &out, std::span<const std::uint8_t> text, bool displaymode)
 {
 	buffer *ob = &out;
 
-	buffer_put(ob, (const uint8_t *)(displaymode ? "\\[" : "\\("), 2);
+	buffer_put(ob, (const std::uint8_t *)(displaymode ? "\\[" : "\\("), 2);
 	escape_html(ob, text.data(), text.size(), false);
-	buffer_put(ob, (const uint8_t *)(displaymode ? "\\]" : "\\)"), 2);
+	buffer_put(ob, (const std::uint8_t *)(displaymode ? "\\]" : "\\)"), 2);
 	return true;
 }
 

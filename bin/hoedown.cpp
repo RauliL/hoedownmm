@@ -80,18 +80,18 @@ static const char *negative_prefix = "no-";
 void
 print_help(const char *basename)
 {
-	size_t i;
-	size_t e;
+	std::size_t i;
+	std::size_t e;
 
 	/* usage */
-	printf("Usage: %s [OPTION]... [FILE]\n\n", basename);
+	std::printf("Usage: %s [OPTION]... [FILE]\n\n", basename);
 
 	/* description */
-	printf("Process the Markdown in FILE (or standard input) and render it to standard output, using the Hoedown library. "
+	std::printf("Process the Markdown in FILE (or standard input) and render it to standard output, using the Hoedown library. "
 	       "Parsing and rendering can be customized through the options below. The default is to parse pure markdown and output HTML.\n\n");
 
 	/* main options */
-	printf("Main options:\n");
+	std::printf("Main options:\n");
 	print_option('n', "max-nesting=N", "Maximum level of block nesting parsed. Default is " str(DEF_MAX_NESTING) ".");
 	print_option('t', "toc-level=N", "Maximum level for headers included in the TOC. Zero disables TOC (the default).");
 	print_option(  0, "html", "Render HTML. The default.");
@@ -101,34 +101,34 @@ print_help(const char *basename)
 	print_option('o', "output-unit=N", "Writing block size. Default is " str(DEF_OUNIT) ".");
 	print_option('h', "help", "Print this help text.");
 	print_option('v', "version", "Print Hoedown version.");
-	printf("\n");
+	std::printf("\n");
 
 	/* extensions */
 	for (i = 0; i < count_of(categories_info); i++) {
 		struct extension_category_info *category = categories_info+i;
-		printf("%s (--%s%s):\n", category->label, category_prefix, category->option_name);
+		std::printf("%s (--%s%s):\n", category->label, category_prefix, category->option_name);
 		for (e = 0; e < count_of(extensions_info); e++) {
 			struct extension_info *extension = extensions_info+e;
 			if (any(extension->flag & category->flags)) {
 				print_option(  0, extension->option_name, extension->description);
 			}
 		}
-		printf("\n");
+		std::printf("\n");
 	}
 
 	/* html-specific */
-	printf("HTML-specific options:\n");
+	std::printf("HTML-specific options:\n");
 	for (i = 0; i < count_of(html_flags_info); i++) {
 		struct html_flag_info *html_flag = html_flags_info+i;
 		print_option(  0, html_flag->option_name, html_flag->description);
 	}
-	printf("\n");
+	std::printf("\n");
 
 	/* ending */
-	printf("Flags and extensions can be negated by prepending 'no' to them, as in '--no-tables', '--no-span' or '--no-escape'. "
+	std::printf("Flags and extensions can be negated by prepending 'no' to them, as in '--no-tables', '--no-span' or '--no-escape'. "
 	       "Options are processed in order, so in case of contradictory options the last specified stands.\n\n");
 
-	printf("When FILE is '-', read standard input. If no FILE was given, read standard input. Use '--' to signal end of option parsing. "
+	std::printf("When FILE is '-', read standard input. If no FILE was given, read standard input. Use '--' to signal end of option parsing. "
 	       "Exit status is 0 if no errors occurred, 1 with option parsing errors, 4 with memory allocation errors or 5 with I/O errors.\n\n");
 }
 
@@ -143,8 +143,8 @@ struct option_data {
 	bool show_time;
 
 	/* I/O */
-	size_t iunit;
-	size_t ounit;
+	std::size_t iunit;
+	std::size_t ounit;
 	const char *filename;
 
 	/* renderer */
@@ -154,7 +154,7 @@ struct option_data {
 
 	/* parsing */
 	extensions extension_flags;
-	size_t max_nesting;
+	std::size_t max_nesting;
 };
 
 int
@@ -204,20 +204,20 @@ parse_short_option(char opt, char *next, void *opaque)
 		return 2;
 	}
 
-	fprintf(stderr, "Wrong option '-%c' found.\n", opt);
+	std::fprintf(stderr, "Wrong option '-%c' found.\n", opt);
 	return 0;
 }
 
 int
 parse_category_option(char *opt, struct option_data *data)
 {
-	size_t i;
+	std::size_t i;
 	const char *name = strprefix(opt, category_prefix);
 	if (!name) return 0;
 
 	for (i = 0; i < count_of(categories_info); i++) {
 		struct extension_category_info *category = &categories_info[i];
-		if (strcmp(name, category->option_name)==0) {
+		if (std::strcmp(name, category->option_name)==0) {
 			data->extension_flags |= category->flags;
 			return 1;
 		}
@@ -229,11 +229,11 @@ parse_category_option(char *opt, struct option_data *data)
 int
 parse_flag_option(char *opt, struct option_data *data)
 {
-	size_t i;
+	std::size_t i;
 
 	for (i = 0; i < count_of(extensions_info); i++) {
 		struct extension_info *extension = &extensions_info[i];
-		if (strcmp(opt, extension->option_name)==0) {
+		if (std::strcmp(opt, extension->option_name)==0) {
 			data->extension_flags |= extension->flag;
 			return 1;
 		}
@@ -241,7 +241,7 @@ parse_flag_option(char *opt, struct option_data *data)
 
 	for (i = 0; i < count_of(html_flags_info); i++) {
 		struct html_flag_info *html_flag = &html_flags_info[i];
-		if (strcmp(opt, html_flag->option_name)==0) {
+		if (std::strcmp(opt, html_flag->option_name)==0) {
 			data->render_flags |= html_flag->flag;
 			return 1;
 		}
@@ -253,13 +253,13 @@ parse_flag_option(char *opt, struct option_data *data)
 int
 parse_negative_option(char *opt, struct option_data *data)
 {
-	size_t i;
+	std::size_t i;
 	const char *name = strprefix(opt, negative_prefix);
 	if (!name) return 0;
 
 	for (i = 0; i < count_of(categories_info); i++) {
 		struct extension_category_info *category = &categories_info[i];
-		if (strcmp(name, category->option_name)==0) {
+		if (std::strcmp(name, category->option_name)==0) {
 			data->extension_flags &= ~(category->flags);
 			return 1;
 		}
@@ -267,7 +267,7 @@ parse_negative_option(char *opt, struct option_data *data)
 
 	for (i = 0; i < count_of(extensions_info); i++) {
 		struct extension_info *extension = &extensions_info[i];
-		if (strcmp(name, extension->option_name)==0) {
+		if (std::strcmp(name, extension->option_name)==0) {
 			data->extension_flags &= ~(extension->flag);
 			return 1;
 		}
@@ -275,7 +275,7 @@ parse_negative_option(char *opt, struct option_data *data)
 
 	for (i = 0; i < count_of(html_flags_info); i++) {
 		struct html_flag_info *html_flag = &html_flags_info[i];
-		if (strcmp(name, html_flag->option_name)==0) {
+		if (std::strcmp(name, html_flag->option_name)==0) {
 			data->render_flags &= ~(html_flag->flag);
 			return 1;
 		}
@@ -291,47 +291,47 @@ parse_long_option(char *opt, char *next, void *opaque)
 	long int num = 0;
 	bool isNum = next ? parseint(next, &num) : false;
 
-	if (strcmp(opt, "help")==0) {
+	if (std::strcmp(opt, "help")==0) {
 		print_help(data->basename);
 		data->done = true;
 		return 0;
 	}
 
-	if (strcmp(opt, "version")==0) {
+	if (std::strcmp(opt, "version")==0) {
 		print_version();
 		data->done = true;
 		return 0;
 	}
 
-	if (strcmp(opt, "time")==0) {
+	if (std::strcmp(opt, "time")==0) {
 		data->show_time = true;
 		return 1;
 	}
 
 	/* FIXME: validation */
 
-	if (strcmp(opt, "max-nesting")==0 && isNum) {
+	if (std::strcmp(opt, "max-nesting")==0 && isNum) {
 		data->max_nesting = num;
 		return 2;
 	}
-	if (strcmp(opt, "toc-level")==0 && isNum) {
+	if (std::strcmp(opt, "toc-level")==0 && isNum) {
 		data->toc_level = static_cast<int>(num);
 		return 2;
 	}
-	if (strcmp(opt, "input-unit")==0 && isNum) {
+	if (std::strcmp(opt, "input-unit")==0 && isNum) {
 		data->iunit = num;
 		return 2;
 	}
-	if (strcmp(opt, "output-unit")==0 && isNum) {
+	if (std::strcmp(opt, "output-unit")==0 && isNum) {
 		data->ounit = num;
 		return 2;
 	}
 
-	if (strcmp(opt, "html")==0) {
+	if (std::strcmp(opt, "html")==0) {
 		data->renderer = renderer_type::html;
 		return 1;
 	}
-	if (strcmp(opt, "html-toc")==0) {
+	if (std::strcmp(opt, "html-toc")==0) {
 		data->renderer = renderer_type::html_toc;
 		return 1;
 	}
@@ -339,7 +339,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 	if (parse_category_option(opt, data) || parse_flag_option(opt, data) || parse_negative_option(opt, data))
 		return 1;
 
-	fprintf(stderr, "Wrong option '--%s' found.\n", opt);
+	std::fprintf(stderr, "Wrong option '--%s' found.\n", opt);
 	return 0;
 }
 
@@ -350,17 +350,17 @@ parse_argument(int argn, char *arg, bool is_forced, void *opaque)
 
 	if (argn == 0) {
 		/* Input file */
-		if (strcmp(arg, "-")!=0 || is_forced) data->filename = arg;
+		if (std::strcmp(arg, "-")!=0 || is_forced) data->filename = arg;
 		return 1;
 	}
 
-	fprintf(stderr, "Too many arguments.\n");
+	std::fprintf(stderr, "Too many arguments.\n");
 	return 0;
 }
 
 
 static bool
-buffer_putf(buffer *buf, FILE *file)
+buffer_putf(buffer *buf, std::FILE *file)
 {
 	std::uint8_t tmp[4096];
 
@@ -382,8 +382,8 @@ int
 main(int argc, char **argv)
 {
 	struct option_data data;
-	clock_t t1, t2;
-	FILE *file = stdin;
+	std::clock_t t1, t2;
+	std::FILE *file = stdin;
 	std::unique_ptr<renderer> renderer;
 
 	/* Parse options */
@@ -408,7 +408,7 @@ main(int argc, char **argv)
 		file = open_input(data.filename);
 		if (!file) {
 			char message[128];
-			fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
+			std::fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
 			return 5;
 		}
 	}
@@ -418,11 +418,11 @@ main(int argc, char **argv)
 	input.reserve(data.iunit);
 
 	if (buffer_putf(&input, file)) {
-		fprintf(stderr, "I/O errors found while reading input.\n");
+		std::fprintf(stderr, "I/O errors found while reading input.\n");
 		return 5;
 	}
 
-	if (file != stdin) fclose(file);
+	if (file != stdin) std::fclose(file);
 
 	/* Create the renderer */
 	switch (data.renderer) {
@@ -439,15 +439,15 @@ main(int argc, char **argv)
 	output.reserve(data.ounit);
 	document doc(std::move(renderer), data.extension_flags, data.max_nesting);
 
-	t1 = clock();
+	t1 = std::clock();
 	doc.render(output, input.data(), input.size());
-	t2 = clock();
+	t2 = std::clock();
 
 	/* Write the result to stdout */
-	(void)fwrite(output.data(), 1, output.size(), stdout);
+	(void)std::fwrite(output.data(), 1, output.size(), stdout);
 
-	if (ferror(stdout)) {
-		fprintf(stderr, "I/O errors found while writing output.\n");
+	if (std::ferror(stdout)) {
+		std::fprintf(stderr, "I/O errors found while writing output.\n");
 		return 5;
 	}
 
@@ -455,16 +455,16 @@ main(int argc, char **argv)
 	if (data.show_time) {
 		double elapsed;
 
-		if (t1 == ((clock_t) -1) || t2 == ((clock_t) -1)) {
-			fprintf(stderr, "Failed to get the time.\n");
+		if (t1 == ((std::clock_t) -1) || t2 == ((std::clock_t) -1)) {
+			std::fprintf(stderr, "Failed to get the time.\n");
 			return 1;
 		}
 
 		elapsed = (double)(t2 - t1) / CLOCKS_PER_SEC;
 		if (elapsed < 1)
-			fprintf(stderr, "Time spent on rendering: %7.2f ms.\n", elapsed*1e3);
+			std::fprintf(stderr, "Time spent on rendering: %7.2f ms.\n", elapsed*1e3);
 		else
-			fprintf(stderr, "Time spent on rendering: %6.3f s.\n", elapsed);
+			std::fprintf(stderr, "Time spent on rendering: %6.3f s.\n", elapsed);
 	}
 
 	return 0;

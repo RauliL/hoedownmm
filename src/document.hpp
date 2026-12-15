@@ -75,10 +75,10 @@ public:
 	struct link_ref *refs[REF_TABLE_SIZE] = {};
 	struct footnote_list footnotes_found;
 	struct footnote_list footnotes_used;
-	uint8_t active_char[256];
+	std::uint8_t active_char[256];
 	buffer_pool work_bufs[2];
 	extensions ext_flags{};
-	size_t max_nesting = 0;
+	std::size_t max_nesting = 0;
 	bool in_link_body = false;
 };
 

@@ -12,7 +12,7 @@
 #define count_of(arr) (sizeof(arr)/sizeof(0[arr]))
 
 inline const char *
-errno_message(char *buffer, size_t size)
+errno_message(char *buffer, std::size_t size)
 {
 #ifdef _MSC_VER
 	if (strerror_s(buffer, size, errno) != 0)
@@ -25,11 +25,11 @@ errno_message(char *buffer, size_t size)
 #endif
 }
 
-inline FILE *
+inline std::FILE *
 open_input(const char *filename)
 {
 #ifdef _MSC_VER
-	FILE *file = nullptr;
+	std::FILE *file = nullptr;
 	if (fopen_s(&file, filename, "r") != 0)
 		return nullptr;
 	return file;
@@ -43,7 +43,7 @@ parseint(const char *string, long *result)
 {
 	char *end;
 	errno = 0;
-	*result = strtol(string, &end, 10);
+	*result = std::strtol(string, &end, 10);
 	return !(*end || errno);
 }
 
@@ -61,11 +61,11 @@ void
 print_option(char short_opt, const char *long_opt, const char *description)
 {
 	if (short_opt)
-		printf("  -%c, ", short_opt);
+		std::printf("  -%c, ", short_opt);
 	else
-		printf("      ");
+		std::printf("      ");
 
-	printf("--%-13s  %s\n", long_opt, description);
+	std::printf("--%-13s  %s\n", long_opt, description);
 }
 
 void
@@ -105,7 +105,7 @@ parse_options(
 				i += result;
 			} else {
 				/* Sequence of short options */
-				size_t pos;
+				std::size_t pos;
 				for (pos = 1; arg[pos]; pos++) {
 					char *next = (arg[pos+1]) ? arg + pos+1 : next_arg;
 					result = parse_short_option(arg[pos], next, opaque);
