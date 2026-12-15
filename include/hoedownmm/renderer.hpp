@@ -17,8 +17,7 @@ namespace hoedown {
 
 enum class list_flags : unsigned {
 	ordered = (1 << 0),
-	block = (1 << 1),	/* <li> containing block data */
-	end = (1 << 3)
+	block = (1 << 1)	/* <li> containing block data */
 };
 
 enum class table_flags : unsigned {
@@ -30,7 +29,6 @@ enum class table_flags : unsigned {
 };
 
 enum class autolink_type {
-	none,		/* used internally when it is not an autolink*/
 	normal,		/* normal http/https/ftp/mailto/etc link */
 	email		/* e-mail link without explicit mailto: */
 };

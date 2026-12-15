@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #ifndef _MSC_VER
@@ -366,7 +367,7 @@ is_mail_autolink(uint8_t *data, size_t size)
 
 /* tag_length • returns the length of the given tag, or 0 is it's not valid */
 static size_t
-tag_length(uint8_t *data, size_t size, autolink_type *autolink)
+tag_length(uint8_t *data, size_t size, std::optional<autolink_type> &autolink)
 {
 	size_t i, j;
 
@@ -395,7 +396,7 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 		return 0;
 
 	/* scheme test */
-	*autolink = autolink_type::none;
+	autolink = std::nullopt;
 
 	/* try to find the beginning of an URI */
 	while (i < size && (isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
@@ -403,21 +404,21 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 
 	if (i > 1 && data[i] == '@') {
 		if ((j = is_mail_autolink(data + i, size - i)) != 0) {
-			*autolink = autolink_type::email;
+			autolink = autolink_type::email;
 			return i + j;
 		}
 	}
 
 	if (i > 2 && data[i] == ':') {
-		*autolink = autolink_type::normal;
+		autolink = autolink_type::normal;
 		i++;
 	}
 
 	/* completing autolink test: no spacing or ' or " */
 	if (i >= size)
-		*autolink = autolink_type::none;
+		autolink = std::nullopt;
 
-	else if (*autolink != autolink_type::none) {
+	else if (autolink) {
 		j = i;
 
 		while (i < size) {
@@ -431,7 +432,7 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 		if (i >= size) return 0;
 		if (i > j && data[i] == '>') return i + 1;
 		/* one of the forbidden chars has been found */
-		*autolink = autolink_type::none;
+		autolink = std::nullopt;
 	}
 
 	/* looking for something looking like a tag end */
@@ -927,15 +928,15 @@ char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t 
 static size_t
 char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
-	autolink_type altype = autolink_type::none;
-	size_t end = tag_length(data, size, &altype);
+	std::optional<autolink_type> altype;
+	size_t end = tag_length(data, size, altype);
 	bool ret = false;
 
 	if (end > 2) {
-		if ((any(doc->syntax_mask & syntax::autolink)) && altype != autolink_type::none) {
+		if ((any(doc->syntax_mask & syntax::autolink)) && altype) {
 			buffer *u_link = newbuf(doc, BUFFER_SPAN);
 			unscape_text(u_link, std::span<const uint8_t>(data + 1, end - 2));
-			ret = doc->md->autolink(*ob, buffer_span(u_link), altype);
+			ret = doc->md->autolink(*ob, buffer_span(u_link), *altype);
 			popbuf(doc, BUFFER_SPAN);
 		}
 		else if (any(doc->syntax_mask & syntax::raw_html))
@@ -1758,7 +1759,7 @@ parse_blockcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 /* parse_listitem • parsing of a single list item */
 /*	assuming initial prefix is already removed */
 static size_t
-parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags *flags)
+parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags *flags, bool &end_list)
 {
 	buffer *work = 0, *inter = 0;
 	size_t beg = 0, end, pre, sublist = 0, orgpre = 0, i;
@@ -1834,7 +1835,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 				if (in_empty && (
 					((any(*flags & list_flags::ordered)) && has_next_uli) ||
 					(!(any(*flags & list_flags::ordered)) && has_next_oli)))
-					*flags |= list_flags::end;
+					end_list = true;
 
 				break;
 			}
@@ -1846,7 +1847,7 @@ parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags
 		 * note that now we only require 1 space of indentation
 		 * to continue a list */
 		else if (in_empty && pre == 0) {
-			*flags |= list_flags::end;
+			end_list = true;
 			break;
 		}
 
@@ -1900,12 +1901,13 @@ parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags fla
 	size_t i = 0, j;
 
 	work = newbuf(doc, BUFFER_BLOCK);
+	bool end_list = false;
 
 	while (i < size) {
-		j = parse_listitem(work, doc, data + i, size - i, &flags);
+		j = parse_listitem(work, doc, data + i, size - i, &flags, end_list);
 		i += j;
 
-		if (!j || (any(flags & list_flags::end)))
+		if (!j || end_list)
 			break;
 	}
 
