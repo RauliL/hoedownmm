@@ -31,9 +31,7 @@ is C++, in namespace `hoedown`, and the headers live in `include/hoedownmm/`.
 * **Nesting limit.** The parser stops at a caller-chosen block nesting depth,
   which keeps deeply nested input from growing the stack without bound.
 
-The library depends only on the C++ standard library. The test runner fetches
-[nlohmann/json](https://github.com/nlohmann/json) when this repository is
-configured as the top-level CMake project.
+The library depends only on the C++ standard library.
 
 [Hoedown]: https://github.com/hoedown/hoedown
 [Sundown]: https://github.com/vmg/sundown

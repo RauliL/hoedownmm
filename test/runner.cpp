@@ -3,8 +3,6 @@
 #include <hoedownmm.hpp>
 #include <hoedownmm/html.hpp>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <cerrno>
 #include <charconv>
@@ -481,27 +479,80 @@ std::string unified_diff(const std::string &expected, const std::string &got)
 	return out.str();
 }
 
-std::vector<test_case> load_tests(const std::filesystem::path &path)
+std::vector<test_case> load_tests()
 {
-	const auto config = nlohmann::json::parse(read_file(path));
-	if (!config.is_object() || !config.contains("tests") || !config["tests"].is_array())
-		fail("config.json: missing tests");
-
 	std::vector<test_case> tests;
-	for (const auto &item : config["tests"]) {
-		if (!item.is_object() || !item.contains("input") || !item.contains("output"))
-			fail("config.json: a test is missing input or output");
-		test_case test;
-		test.input = item.at("input").get<std::string>();
-		test.output = item.at("output").get<std::string>();
-		if (auto flags = item.find("flags"); flags != item.end())
-			test.flags = flags->get<std::vector<std::string>>();
-		if (auto skip = item.find("skip"); skip != item.end())
-			test.skip = skip->get<bool>();
-		if (auto expected_failure = item.find("fail"); expected_failure != item.end())
-			test.expect_failure = expected_failure->get<bool>();
-		tests.push_back(std::move(test));
-	}
+	auto add = [&](std::string input, std::string output,
+		       std::vector<std::string> flags = {}) {
+		tests.push_back({
+			std::move(input),
+			std::move(output),
+			std::move(flags),
+		});
+	};
+
+	add("MarkdownTest_1.0.3/Tests/Amps and angle encoding.text",
+	    "MarkdownTest_1.0.3/Tests/Amps and angle encoding.html");
+	add("MarkdownTest_1.0.3/Tests/Auto links.text",
+	    "MarkdownTest_1.0.3/Tests/Auto links.html");
+	add("MarkdownTest_1.0.3/Tests/Backslash escapes.text",
+	    "MarkdownTest_1.0.3/Tests/Backslash escapes.html");
+	add("MarkdownTest_1.0.3/Tests/Blockquotes with code blocks.text",
+	    "MarkdownTest_1.0.3/Tests/Blockquotes with code blocks.html");
+	add("MarkdownTest_1.0.3/Tests/Code Blocks.text",
+	    "MarkdownTest_1.0.3/Tests/Code Blocks.html");
+	add("MarkdownTest_1.0.3/Tests/Code Spans.text",
+	    "MarkdownTest_1.0.3/Tests/Code Spans.html");
+	add("MarkdownTest_1.0.3/Tests/Hard-wrapped paragraphs with list-like lines.text",
+	    "MarkdownTest_1.0.3/Tests/Hard-wrapped paragraphs with list-like lines.html");
+	add("MarkdownTest_1.0.3/Tests/Horizontal rules.text",
+	    "MarkdownTest_1.0.3/Tests/Horizontal rules.html");
+	add("MarkdownTest_1.0.3/Tests/Inline HTML (Advanced).text",
+	    "MarkdownTest_1.0.3/Tests/Inline HTML (Advanced).html");
+	add("MarkdownTest_1.0.3/Tests/Inline HTML (Simple).text",
+	    "MarkdownTest_1.0.3/Tests/Inline HTML (Simple).html");
+	add("MarkdownTest_1.0.3/Tests/Inline HTML comments.text",
+	    "MarkdownTest_1.0.3/Tests/Inline HTML comments.html");
+	add("MarkdownTest_1.0.3/Tests/Links, inline style.text",
+	    "MarkdownTest_1.0.3/Tests/Links, inline style.html");
+	add("MarkdownTest_1.0.3/Tests/Links, reference style.text",
+	    "MarkdownTest_1.0.3/Tests/Links, reference style.html");
+	add("MarkdownTest_1.0.3/Tests/Links, shortcut references.text",
+	    "MarkdownTest_1.0.3/Tests/Links, shortcut references.html");
+	add("MarkdownTest_1.0.3/Tests/Literal quotes in titles.text",
+	    "MarkdownTest_1.0.3/Tests/Literal quotes in titles.html");
+	add("MarkdownTest_1.0.3/Tests/Markdown Documentation - Basics.text",
+	    "MarkdownTest_1.0.3/Tests/Markdown Documentation - Basics.html");
+	add("MarkdownTest_1.0.3/Tests/Markdown Documentation - Syntax.text",
+	    "MarkdownTest_1.0.3/Tests/Markdown Documentation - Syntax.html");
+	add("MarkdownTest_1.0.3/Tests/Nested blockquotes.text",
+	    "MarkdownTest_1.0.3/Tests/Nested blockquotes.html");
+	add("MarkdownTest_1.0.3/Tests/Ordered and unordered lists.text",
+	    "MarkdownTest_1.0.3/Tests/Ordered and unordered lists.html");
+	add("MarkdownTest_1.0.3/Tests/Strong and em together.text",
+	    "MarkdownTest_1.0.3/Tests/Strong and em together.html");
+	add("MarkdownTest_1.0.3/Tests/Tabs.text",
+	    "MarkdownTest_1.0.3/Tests/Tabs.html");
+	add("MarkdownTest_1.0.3/Tests/Tidyness.text",
+	    "MarkdownTest_1.0.3/Tests/Tidyness.html");
+	add("Tests/Escape character.text",
+	    "Tests/Escape character.html");
+	add("Tests/Formatting in Table of Contents.text",
+	    "Tests/Formatting in Table of Contents.html",
+	    {"--html-toc", "-t", "3"});
+	add("Tests/CommentsInMiddleOfLine.text",
+	    "Tests/CommentsInMiddleOfLine.html");
+	add("Tests/Math.text",
+	    "Tests/Math.html",
+	    {"--math"});
+	add("Tests/Underline.text",
+	    "Tests/Underline.html",
+	    {"--underline"});
+	add("Tests/Table.text",
+	    "Tests/Table.html",
+	    {"--tables"});
+	add("Tests/Images.text",
+	    "Tests/Images.html");
 	return tests;
 }
 
@@ -512,7 +563,7 @@ int main()
 	const std::filesystem::path root = HOEDOWN_TEST_DIR;
 	std::vector<test_case> tests;
 	try {
-		tests = load_tests(root / "config.json");
+		tests = load_tests();
 		(void)tidy_html("<p>ok</p>");
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
