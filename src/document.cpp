@@ -1,4 +1,4 @@
-#include <hoedownmm/document.hpp>
+#include "document.hpp"
 
 #include "autolink.hpp"
 #include "buffer.hpp"
@@ -18,72 +18,33 @@
 
 namespace hoedown {
 
-#define REF_TABLE_SIZE 8
-
 #define BUFFER_BLOCK 0
 #define BUFFER_SPAN 1
 
 
 const char *find_block_tag(const char *str, unsigned int len);
 
-/***************
- * LOCAL TYPES *
- ***************/
-
-/* link_ref: reference to a link */
-struct link_ref {
-	unsigned int id = 0;
-
-	buffer link;
-	buffer title;
-
-	struct link_ref *next = nullptr;
-};
-
-/* footnote_ref: reference to a footnote */
-struct footnote_ref {
-	unsigned int id;
-
-	bool is_used = false;
-	unsigned int num = 0;
-
-	buffer contents;
-};
-
-/* footnote_item: an item in a footnote_list */
-struct footnote_item {
-	struct footnote_ref *ref;
-	struct footnote_item *next;
-};
-
-/* footnote_list: linked list of footnote_item */
-struct footnote_list {
-	unsigned int count = 0;
-	struct footnote_item *head = nullptr;
-	struct footnote_item *tail = nullptr;
-};
-
 /* char_trigger: function pointer to render active chars */
 /*   returns the number of chars taken care of */
 /*   data is the pointer of the beginning of the span */
 /*   offset is the number of valid chars before data */
 typedef size_t
-(*char_trigger)(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
+(*char_trigger)(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
 
-static size_t char_emphasis(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_quote(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_linebreak(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_codespan(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_escape(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_entity(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_langle_tag(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_url(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_email(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_autolink_www(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_link(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_image(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_superscript(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
-static size_t char_math(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_quote(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_codespan(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_entity(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_image(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_superscript(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
+static size_t char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size);
 
 enum class markdown_char : uint8_t {
 	none = 0,
@@ -121,33 +82,12 @@ static char_trigger markdown_char_ptrs[] = {
 	&char_math
 };
 
-struct buffer_pool {
-	std::vector<std::unique_ptr<buffer>> items;
-	std::size_t used = 0;
-};
-
-struct document::impl {
-	~impl();
-
-	std::unique_ptr<renderer> md;
-	syntax syntax_mask;
-
-	struct link_ref *refs[REF_TABLE_SIZE] = {};
-	struct footnote_list footnotes_found;
-	struct footnote_list footnotes_used;
-	uint8_t active_char[256];
-	buffer_pool work_bufs[2];
-	extensions ext_flags;
-	size_t max_nesting;
-	bool in_link_body;
-};
-
 /***************************
  * HELPER FUNCTIONS *
  ***************************/
 
 static buffer *
-newbuf(document::impl *doc, int type)
+newbuf(document *doc, int type)
 {
 	static const size_t buf_size[2] = {256, 64};
 	buffer_pool &pool = doc->work_bufs[type];
@@ -167,7 +107,7 @@ newbuf(document::impl *doc, int type)
 }
 
 static void
-popbuf(document::impl *doc, int type)
+popbuf(document *doc, int type)
 {
 	doc->work_bufs[type].used--;
 }
@@ -325,7 +265,7 @@ free_footnote_list(struct footnote_list *list, bool free_refs)
 }
 
 static void
-release_parse_data(document::impl *doc)
+release_parse_data(document *doc)
 {
 	free_link_refs(doc->refs);
 	free_footnote_list(&doc->footnotes_found, true);
@@ -335,7 +275,7 @@ release_parse_data(document::impl *doc)
 	doc->in_link_body = false;
 }
 
-document::impl::~impl()
+document::~document()
 {
 	release_parse_data(this);
 }
@@ -503,7 +443,7 @@ tag_length(uint8_t *data, size_t size, autolink_type *autolink)
 
 /* parse_inline • parses inline markdown elements */
 static void
-parse_inline(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_inline(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	size_t i = 0, end = 0, consumed = 0;
 	uint8_t *active_char = doc->active_char;
@@ -641,7 +581,7 @@ find_emph_char(uint8_t *data, size_t size, uint8_t c)
 /* parse_emph1 • parsing single emphase */
 /* closed by a symbol not preceded by spacing and not followed by symbol */
 static size_t
-parse_emph1(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t c)
+parse_emph1(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 {
 	size_t i = 0, len;
 	buffer *work = 0;
@@ -681,7 +621,7 @@ parse_emph1(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t
 
 /* parse_emph2 • parsing single emphase */
 static size_t
-parse_emph2(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t c)
+parse_emph2(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 {
 	size_t i = 0, len;
 	buffer *work = 0;
@@ -714,7 +654,7 @@ parse_emph2(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t
 /* parse_emph3 • parsing single emphase */
 /* finds the first closing tag, and delegates to the other emph */
 static size_t
-parse_emph3(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t c)
+parse_emph3(buffer *ob, document *doc, uint8_t *data, size_t size, uint8_t c)
 {
 	size_t i = 0, len;
 	int r;
@@ -755,7 +695,7 @@ parse_emph3(buffer *ob, document::impl *doc, uint8_t *data, size_t size, uint8_t
 
 /* parse_math • parses a math span until the given ending delimiter */
 static size_t
-parse_math(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size, const char *end, size_t delimsz, bool displaymode)
+parse_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size, const char *end, size_t delimsz, bool displaymode)
 {
 	size_t i = delimsz;
 
@@ -795,7 +735,7 @@ parse_math(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t
 
 /* char_emphasis • single and double emphasis parsing */
 static size_t
-char_emphasis(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_emphasis(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	uint8_t c = data[0];
 	size_t ret;
@@ -834,7 +774,7 @@ char_emphasis(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, siz
 
 /* char_linebreak • '\n' preceded by two spaces (assuming linebreak != 0) */
 static size_t
-char_linebreak(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t /*size*/)
+char_linebreak(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t /*size*/)
 {
 	if (offset < 2 || data[-1] != ' ' || data[-2] != ' ')
 		return 0;
@@ -849,7 +789,7 @@ char_linebreak(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, si
 
 /* char_codespan • '`' parsing a code span (assuming codespan != 0) */
 static size_t
-char_codespan(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, size_t size)
+char_codespan(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t end, nb = 0, i, f_begin, f_end;
 
@@ -890,7 +830,7 @@ char_codespan(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/,
 
 /* char_quote • '"' parsing a quote */
 static size_t
-char_quote(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, size_t size)
+char_quote(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t end, nq = 0, i, f_begin, f_end;
 
@@ -937,7 +877,7 @@ char_quote(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, si
 
 /* char_escape • '\\' backslash escape */
 static size_t
-char_escape(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_escape(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	static const char *escape_chars = "\\`*_{}[]()#+-.!:|&<>^~=\"$";
 	size_t w;
@@ -964,7 +904,7 @@ char_escape(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_
 /* char_entity • '&' escaped when it doesn't belong to an entity */
 /* valid entities are assumed to be anything matching &#?[A-Za-z0-9]+; */
 static size_t
-char_entity(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, size_t size)
+char_entity(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t end = 1;
 
@@ -986,7 +926,7 @@ char_entity(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, s
 
 /* char_langle_tag • '<' when tags or autolinks are allowed */
 static size_t
-char_langle_tag(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, size_t size)
+char_langle_tag(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	autolink_type altype = autolink_type::none;
 	size_t end = tag_length(data, size, &altype);
@@ -1008,7 +948,7 @@ char_langle_tag(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*
 }
 
 static size_t
-char_autolink_www(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_autolink_www(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	buffer *link, *link_url, *link_text;
 	size_t link_len, rewind;
@@ -1040,7 +980,7 @@ char_autolink_www(buffer *ob, document::impl *doc, uint8_t *data, size_t offset,
 }
 
 static size_t
-char_autolink_email(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_autolink_email(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	buffer *link;
 	size_t link_len, rewind;
@@ -1064,7 +1004,7 @@ char_autolink_email(buffer *ob, document::impl *doc, uint8_t *data, size_t offse
 }
 
 static size_t
-char_autolink_url(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_autolink_url(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	buffer *link;
 	size_t link_len, rewind;
@@ -1088,7 +1028,7 @@ char_autolink_url(buffer *ob, document::impl *doc, uint8_t *data, size_t offset,
 }
 
 static size_t
-char_image(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size) {
+char_image(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size) {
 	size_t ret;
 
 	if (size < 2 || data[1] != '[') return 0;
@@ -1100,7 +1040,7 @@ char_image(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t
 
 /* char_link • '[': parsing a link, a footnote or an image */
 static size_t
-char_link(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_link(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	bool is_img = (offset && data[-1] == '!' && !is_escaped(data - offset, offset - 1));
 	bool is_footnote = (any(doc->ext_flags & extensions::footnotes) && data[1] == '^');
@@ -1320,7 +1260,7 @@ cleanup:
 }
 
 static size_t
-char_superscript(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset*/, size_t size)
+char_superscript(buffer *ob, document *doc, uint8_t *data, size_t /*offset*/, size_t size)
 {
 	size_t sup_start, sup_len;
 	buffer *sup;
@@ -1356,7 +1296,7 @@ char_superscript(buffer *ob, document::impl *doc, uint8_t *data, size_t /*offset
 }
 
 static size_t
-char_math(buffer *ob, document::impl *doc, uint8_t *data, size_t offset, size_t size)
+char_math(buffer *ob, document *doc, uint8_t *data, size_t offset, size_t size)
 {
 	/* double dollar */
 	if (size > 1 && data[1] == '$')
@@ -1481,7 +1421,7 @@ parse_codefence(uint8_t *data, size_t size, std::span<const uint8_t> &lang, size
 
 /* is_atxheader • returns whether the line is a hash-prefixed header */
 static bool
-is_atxheader(document::impl *doc, uint8_t *data, size_t size)
+is_atxheader(document *doc, uint8_t *data, size_t size)
 {
 	if (data[0] != '#')
 		return 0;
@@ -1611,13 +1551,13 @@ prefix_uli(uint8_t *data, size_t size)
 
 
 /* parse_block • parsing of one block, returning next uint8_t to parse */
-static void parse_block(buffer *ob, document::impl *doc,
+static void parse_block(buffer *ob, document *doc,
 			uint8_t *data, size_t size);
 
 
 /* parse_blockquote • handles parsing of a blockquote fragment */
 static size_t
-parse_blockquote(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_blockquote(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	size_t beg, end = 0, pre, work_size = 0;
 	uint8_t *work_data = 0;
@@ -1657,11 +1597,11 @@ parse_blockquote(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
 }
 
 static size_t
-parse_htmlblock(buffer *ob, document::impl *doc, uint8_t *data, size_t size, bool do_render);
+parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_render);
 
 /* parse_blockquote • handles parsing of a regular paragraph */
 static size_t
-parse_paragraph(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_paragraph(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	uint8_t *work_data = data;
 	size_t work_size = 0;
@@ -1737,7 +1677,7 @@ parse_paragraph(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
 
 /* parse_fencedcode • handles parsing of a block-level code fragment */
 static size_t
-parse_fencedcode(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_fencedcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	std::span<const uint8_t> text;
 	std::span<const uint8_t> lang;
@@ -1777,7 +1717,7 @@ parse_fencedcode(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
 }
 
 static size_t
-parse_blockcode(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_blockcode(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	size_t beg, end, pre;
 	buffer *work = 0;
@@ -1819,7 +1759,7 @@ parse_blockcode(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
 /* parse_listitem • parsing of a single list item */
 /*	assuming initial prefix is already removed */
 static size_t
-parse_listitem(buffer *ob, document::impl *doc, uint8_t *data, size_t size, list_flags *flags)
+parse_listitem(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags *flags)
 {
 	buffer *work = 0, *inter = 0;
 	size_t beg = 0, end, pre, sublist = 0, orgpre = 0, i;
@@ -1955,7 +1895,7 @@ parse_listitem(buffer *ob, document::impl *doc, uint8_t *data, size_t size, list
 
 /* parse_list • parsing ordered or unordered list block */
 static size_t
-parse_list(buffer *ob, document::impl *doc, uint8_t *data, size_t size, list_flags flags)
+parse_list(buffer *ob, document *doc, uint8_t *data, size_t size, list_flags flags)
 {
 	buffer *work = 0;
 	size_t i = 0, j;
@@ -1977,7 +1917,7 @@ parse_list(buffer *ob, document::impl *doc, uint8_t *data, size_t size, list_fla
 
 /* parse_atxheader • parsing of atx-style headers */
 static size_t
-parse_atxheader(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_atxheader(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	size_t level = 0;
 	size_t i, end, skip;
@@ -2011,7 +1951,7 @@ parse_atxheader(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
 
 /* parse_footnote_def • parse a single footnote definition */
 static void
-parse_footnote_def(buffer *ob, document::impl *doc, unsigned int num, uint8_t *data, size_t size)
+parse_footnote_def(buffer *ob, document *doc, unsigned int num, uint8_t *data, size_t size)
 {
 	buffer *work = 0;
 	work = newbuf(doc, BUFFER_SPAN);
@@ -2024,7 +1964,7 @@ parse_footnote_def(buffer *ob, document::impl *doc, unsigned int num, uint8_t *d
 
 /* parse_footnote_list • render the contents of the footnotes */
 static void
-parse_footnote_list(buffer *ob, document::impl *doc, struct footnote_list *footnotes)
+parse_footnote_list(buffer *ob, document *doc, struct footnote_list *footnotes)
 {
 	buffer *work = 0;
 	struct footnote_item *item;
@@ -2053,7 +1993,7 @@ static size_t
 htmlblock_is_end(
 	const char *tag,
 	size_t tag_len,
-	document::impl */*doc*/,
+	document */*doc*/,
 	uint8_t *data,
 	size_t size)
 {
@@ -2080,7 +2020,7 @@ static size_t
 htmlblock_find_end(
 	const char *tag,
 	size_t tag_len,
-	document::impl *doc,
+	document *doc,
 	uint8_t *data,
 	size_t size)
 {
@@ -2103,7 +2043,7 @@ static size_t
 htmlblock_find_end_strict(
 	const char *tag,
 	size_t tag_len,
-	document::impl *doc,
+	document *doc,
 	uint8_t *data,
 	size_t size)
 {
@@ -2125,7 +2065,7 @@ htmlblock_find_end_strict(
 
 /* parse_htmlblock • parsing of inline HTML block */
 static size_t
-parse_htmlblock(buffer *ob, document::impl *doc, uint8_t *data, size_t size, bool do_render)
+parse_htmlblock(buffer *ob, document *doc, uint8_t *data, size_t size, bool do_render)
 {
 	size_t work_size = 0;
 	size_t i, j = 0, tag_len, tag_end;
@@ -2210,7 +2150,7 @@ parse_htmlblock(buffer *ob, document::impl *doc, uint8_t *data, size_t size, boo
 static void
 parse_table_row(
 	buffer *ob,
-	document::impl *doc,
+	document *doc,
 	uint8_t *data,
 	size_t size,
 	size_t columns,
@@ -2271,7 +2211,7 @@ parse_table_row(
 static size_t
 parse_table_header(
 	buffer *ob,
-	document::impl *doc,
+	document *doc,
 	uint8_t *data,
 	size_t size,
 	size_t *columns,
@@ -2363,7 +2303,7 @@ parse_table_header(
 static size_t
 parse_table(
 	buffer *ob,
-	document::impl *doc,
+	document *doc,
 	uint8_t *data,
 	size_t size)
 {
@@ -2423,7 +2363,7 @@ parse_table(
 
 /* parse_block • parsing of one block, returning next uint8_t to parse */
 static void
-parse_block(buffer *ob, document::impl *doc, uint8_t *data, size_t size)
+parse_block(buffer *ob, document *doc, uint8_t *data, size_t size)
 {
 	size_t beg, end, i;
 	uint8_t *txt_data;
@@ -2757,11 +2697,10 @@ document::document(
 	std::unique_ptr<renderer> renderer,
 	extensions extensions,
 	std::size_t max_nesting)
-	: impl_(std::make_unique<impl>())
 {
 	assert(max_nesting > 0 && renderer);
 
-	document::impl *doc = impl_.get();
+	document *doc = this;
 	doc->syntax_mask = renderer->enabled();
 	doc->md = std::move(renderer);
 
@@ -2816,14 +2755,10 @@ document::document(
 	doc->in_link_body = false;
 }
 
-document::document(document &&) noexcept = default;
-document &document::operator=(document &&) noexcept = default;
-document::~document() = default;
-
 void
 document::render(buffer &ob, const uint8_t *data, size_t size)
 {
-	document::impl *doc = impl_.get();
+	document *doc = this;
 	static const uint8_t UTF8_BOM[] = {0xEF, 0xBB, 0xBF};
 
 	buffer text;

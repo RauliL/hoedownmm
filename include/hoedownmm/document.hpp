@@ -5,11 +5,8 @@
 #include <hoedownmm/buffer.hpp>
 #include <hoedownmm/extensions.hpp>
 
-#include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <span>
-#include <string_view>
 
 
 namespace hoedown {
@@ -117,32 +114,6 @@ public:
 
 protected:
 	renderer() = default;
-};
-
-
-class document {
-public:
-	document(std::unique_ptr<renderer> renderer, extensions extensions, std::size_t max_nesting);
-	~document();
-
-	document(document &&) noexcept;
-	document &operator=(document &&) noexcept;
-
-	document(const document &) = delete;
-	document &operator=(const document &) = delete;
-
-	void render(buffer &out, const std::uint8_t *data, std::size_t size);
-
-	void render(buffer &out, std::string_view data)
-	{
-		render(out, reinterpret_cast<const std::uint8_t *>(data.data()), data.size());
-	}
-
-	/* Defined in the library. Callers only hold it through document. */
-	struct impl;
-
-private:
-	std::unique_ptr<impl> impl_;
 };
 
 HOEDOWN_DEFINE_FLAG_OPERATORS(list_flags)

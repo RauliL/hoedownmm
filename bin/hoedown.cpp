@@ -1,4 +1,4 @@
-#include <hoedownmm/document.hpp>
+#include "document.hpp"
 #include <hoedownmm/html.hpp>
 
 #include "buffer.hpp"

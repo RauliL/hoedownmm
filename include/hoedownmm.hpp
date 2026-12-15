@@ -2,6 +2,7 @@
 
 #include <hoedownmm/document.hpp>
 
+#include <memory>
 #include <string_view>
 
 namespace hoedown {

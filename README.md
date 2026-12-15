@@ -62,7 +62,7 @@ Link `hoedownmm` and include the public headers:
 
 | Header | Contents |
 | --- | --- |
-| `<hoedownmm/document.hpp>` | Parser, `renderer`, extension and syntax flags |
+| `<hoedownmm/document.hpp>` | `renderer`, extension and syntax flags |
 | `<hoedownmm/html.hpp>` | `html_renderer`, table of contents, SmartyPants |
 | `<hoedownmm/buffer.hpp>` | `hoedown::buffer`, an alias for `std::vector<std::uint8_t>` |
 | `<hoedownmm/version.hpp>` | `hoedown::version` |
