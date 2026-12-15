@@ -4,7 +4,7 @@ hoedownmm is a C++20 Markdown library and a hard fork of [Hoedown]. Hoedown
 was a fork of [Sundown], which came from Natacha Porté's [Upskirt].
 
 The parser and the included HTML renderer follow that lineage. The public API
-is C++, in namespace `hoedown`, and the headers live in `include/hoedownmm/`.
+is C++, in namespace `hoedown`, and the public header is `include/hoedownmm.hpp`.
 
 ## Features
 
@@ -54,20 +54,16 @@ tools, and the `runner` test program. `ctest` runs the Markdown suite.
 cmake --install build
 ```
 
-The install step copies the library and the headers in `include/hoedownmm/`.
+The install step copies the library and `include/hoedownmm.hpp`.
 
 ## Library
 
-Link `hoedownmm` and include the public headers:
+Link `hoedownmm` and include `<hoedownmm.hpp>`. That header declares the
+renderer, the HTML renderer, extension and syntax flags, `buffer`, `render`,
+and the version constants.
 
-| Header | Contents |
-| --- | --- |
-| `<hoedownmm/document.hpp>` | `renderer`, extension and syntax flags |
-| `<hoedownmm/html.hpp>` | `html_renderer`, table of contents, SmartyPants |
-| `<hoedownmm/buffer.hpp>` | `hoedown::buffer`, an alias for `std::vector<std::uint8_t>` |
-| `<hoedownmm/version.hpp>` | `hoedown::version` |
-
-`version.hpp` is generated from `version.hpp.in` when CMake configures the project.
+`hoedownmm.hpp` is generated from `hoedownmm.hpp.in` when CMake configures
+the project. Configuration fills in the version constants.
 
 ```cpp
 #include <hoedownmm.hpp>
@@ -81,9 +77,9 @@ int main()
   buffer output;
 
   render(
-      output,
-      "# Hello\n\nA `code` span.\n",
-      extensions::tables | extensions::fenced_code
+    output,
+    "# Hello\n\nA `code` span.\n",
+    extensions::tables | extensions::fenced_code
   );
 
   std::cout.write(

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <hoedownmm/buffer.hpp>
+#include <hoedownmm.hpp>
 
 #include <cstdio>
 #include <span>

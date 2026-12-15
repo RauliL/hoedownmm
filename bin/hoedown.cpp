@@ -1,5 +1,5 @@
 #include "document.hpp"
-#include <hoedownmm/html.hpp>
+#include <hoedownmm.hpp>
 
 #include "buffer.hpp"
 

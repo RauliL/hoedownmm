@@ -1,7 +1,6 @@
 /* runner.cpp - render the Markdown fixtures with the library */
 
 #include <hoedownmm.hpp>
-#include <hoedownmm/html.hpp>
 
 #include <algorithm>
 #include <cerrno>

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <hoedownmm/macros.hpp>
+#include <hoedownmm.hpp>
 
 #include "buffer.hpp"
 

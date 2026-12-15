@@ -28,8 +28,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 SET(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 configure_file(
-  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm/version.hpp.in
-  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm/version.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm.hpp.in
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm.hpp
+  @ONLY
 )
 
 add_compile_options(
@@ -101,12 +102,10 @@ if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
       lib
   )
   install(
-    DIRECTORY
-      ./include/hoedownmm
+    FILES
+      ${CMAKE_CURRENT_SOURCE_DIR}/include/hoedownmm.hpp
     DESTINATION
       include
-    FILES_MATCHING PATTERN
-      "*.hpp"
   )
 
   if(HOEDOWNMM_ENABLE_CLI)
