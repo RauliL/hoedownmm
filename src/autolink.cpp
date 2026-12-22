@@ -4,7 +4,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
-#include <cctype>
 #include <string_view>
 
 namespace hoedown {
@@ -26,7 +25,7 @@ autolink_is_safe(const std::uint8_t *data, std::size_t size)
 			utils::ascii_iequal(
 				std::string_view(reinterpret_cast<const char *>(data), len),
 				std::string_view(valid_uris[i], len)) &&
-			std::isalnum(data[len]))
+			utils::ascii_isalnum(data[len]))
 			return true;
 	}
 
@@ -52,7 +51,7 @@ autolink_delim(std::uint8_t *data, std::size_t link_end, std::size_t /*max_rewin
 		else if (data[link_end - 1] == ';') {
 			std::size_t new_end = link_end - 2;
 
-			while (new_end > 0 && std::isalpha(data[new_end]))
+			while (new_end > 0 && utils::ascii_isalpha(data[new_end]))
 				new_end--;
 
 			if (new_end < link_end - 2 && data[new_end] == '&')
@@ -122,12 +121,12 @@ check_domain(std::uint8_t *data, std::size_t size, bool allow_short)
 {
 	std::size_t i, np = 0;
 
-	if (!std::isalnum(data[0]))
+	if (!utils::ascii_isalnum(data[0]))
 		return 0;
 
 	for (i = 1; i < size - 1; ++i) {
 		if (std::strchr(".:", data[i])) np++;
-		else if (!std::isalnum(data[i]) && data[i] != '-') break;
+		else if (!utils::ascii_isalnum(data[i]) && data[i] != '-') break;
 	}
 
 	if (allow_short) {
@@ -154,7 +153,7 @@ autolink__www(
 {
 	std::size_t link_end;
 
-	if (max_rewind > 0 && !std::ispunct(data[-1]) && !std::isspace(data[-1]))
+	if (max_rewind > 0 && !utils::ascii_ispunct(data[-1]) && !utils::ascii_isspace(data[-1]))
 		return 0;
 
 	if (size < 4 || std::memcmp(data, "www.", std::strlen("www.")) != 0)
@@ -165,7 +164,7 @@ autolink__www(
 	if (link_end == 0)
 		return 0;
 
-	while (link_end < size && !std::isspace(data[link_end]))
+	while (link_end < size && !utils::ascii_isspace(data[link_end]))
 		link_end++;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);
@@ -194,7 +193,7 @@ autolink__email(
 	for (rewind = 0; rewind < max_rewind; ++rewind) {
 		std::uint8_t c = data[-1 - rewind];
 
-		if (std::isalnum(c))
+		if (utils::ascii_isalnum(c))
 			continue;
 
 		if (std::strchr(".+-_", c))
@@ -209,7 +208,7 @@ autolink__email(
 	for (link_end = 0; link_end < size; ++link_end) {
 		std::uint8_t c = data[link_end];
 
-		if (std::isalnum(c))
+		if (utils::ascii_isalnum(c))
 			continue;
 
 		if (c == '@')
@@ -221,7 +220,7 @@ autolink__email(
 	}
 
 	if (link_end < 2 || nb != 1 || np == 0 ||
-		!std::isalpha(data[link_end - 1]))
+		!utils::ascii_isalpha(data[link_end - 1]))
 		return 0;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);
@@ -249,7 +248,7 @@ autolink__url(
 	if (size < 4 || data[1] != '/' || data[2] != '/')
 		return 0;
 
-	while (rewind < max_rewind && std::isalpha(data[-1 - rewind]))
+	while (rewind < max_rewind && utils::ascii_isalpha(data[-1 - rewind]))
 		rewind++;
 
 	if (!autolink_is_safe(data - rewind, size + rewind))
@@ -266,7 +265,7 @@ autolink__url(
 		return 0;
 
 	link_end += domain_len;
-	while (link_end < size && !std::isspace(data[link_end]))
+	while (link_end < size && !utils::ascii_isspace(data[link_end]))
 		link_end++;
 
 	link_end = autolink_delim(data, link_end, max_rewind, size);

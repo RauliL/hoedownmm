@@ -2,11 +2,11 @@
 
 #include "buffer.hpp"
 #include "html_internal.hpp"
+#include "utils.hpp"
 
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
-#include <cctype>
 
 namespace hoedown {
 
@@ -64,7 +64,7 @@ static const std::uint8_t smartypants_cb_chars[UINT8_MAX+1] = {
 static bool
 word_boundary(std::uint8_t c)
 {
-	return c == 0 || std::isspace(c) || std::ispunct(c);
+	return c == 0 || utils::ascii_isspace(c) || utils::ascii_ispunct(c);
 }
 
 /*
@@ -117,7 +117,7 @@ smartypants_squote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previ
 				   const std::uint8_t *squote_text, std::size_t squote_size)
 {
 	if (size >= 2) {
-		auto t1 = static_cast<std::uint8_t>(std::tolower(text[1]));
+		auto t1 = utils::ascii_tolower(text[1]);
 		std::size_t next_squote_len = squote_len(text+1, size-1);
 
 		/* convert '' to &ldquo; or &rdquo; */
@@ -136,7 +136,7 @@ smartypants_squote(buffer *ob, struct smartypants_data *smrt, std::uint8_t previ
 
 		/* you're, you'll, you've */
 		if (size >= 3) {
-			auto t2 = static_cast<std::uint8_t>(std::tolower(text[2]));
+			auto t2 = utils::ascii_tolower(text[2]);
 
 			if (((t1 == 'r' && t2 == 'e') ||
 				(t1 == 'l' && t2 == 'l') ||
@@ -167,8 +167,8 @@ static std::size_t
 smartypants_cb__parens(buffer *ob, struct smartypants_data */*smrt*/, std::uint8_t /*previous_char*/, const std::uint8_t *text, std::size_t size)
 {
 	if (size >= 3) {
-		auto t1 = static_cast<std::uint8_t>(std::tolower(text[1]));
-		auto t2 = static_cast<std::uint8_t>(std::tolower(text[2]));
+		auto t1 = utils::ascii_tolower(text[1]);
+		auto t2 = utils::ascii_tolower(text[2]);
 
 		if (t1 == 'c' && t2 == ')') {
 			HOEDOWN_BUFPUTSL(ob, "&copy;");
@@ -275,7 +275,7 @@ smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, std::uint8
 
 		if (text[0] == '1' && text[1] == '/' && text[2] == '4') {
 			if (size == 3 || word_boundary(text[3]) ||
-				(size >= 5 && std::tolower(text[3]) == 't' && std::tolower(text[4]) == 'h')) {
+				(size >= 5 && utils::ascii_tolower(text[3]) == 't' && utils::ascii_tolower(text[4]) == 'h')) {
 				HOEDOWN_BUFPUTSL(ob, "&frac14;");
 				return 2;
 			}
@@ -283,7 +283,7 @@ smartypants_cb__number(buffer *ob, struct smartypants_data */*smrt*/, std::uint8
 
 		if (text[0] == '3' && text[1] == '/' && text[2] == '4') {
 			if (size == 3 || word_boundary(text[3]) ||
-				(size >= 6 && std::tolower(text[3]) == 't' && std::tolower(text[4]) == 'h' && std::tolower(text[5]) == 's')) {
+				(size >= 6 && utils::ascii_tolower(text[3]) == 't' && utils::ascii_tolower(text[4]) == 'h' && utils::ascii_tolower(text[5]) == 's')) {
 				HOEDOWN_BUFPUTSL(ob, "&frac34;");
 				return 2;
 			}

@@ -3,7 +3,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
-#include <cctype>
 #include <format>
 #include <iterator>
 #include <memory>
@@ -11,6 +10,7 @@
 #include "buffer.hpp"
 #include "escape.hpp"
 #include "html_internal.hpp"
+#include "utils.hpp"
 
 namespace hoedown {
 
@@ -61,7 +61,7 @@ html_is_tag(const std::uint8_t *data, std::size_t size, const char *tagname)
 	if (i == size)
 		return html_tag::none;
 
-	if (std::isspace(data[i]) || data[i] == '>')
+	if (utils::ascii_isspace(data[i]) || data[i] == '>')
 		return closed ? html_tag::close : html_tag::open;
 
 	return html_tag::none;
@@ -329,7 +329,7 @@ html_renderer::paragraph(buffer &out, std::span<const std::uint8_t> content)
 	if (content.empty())
 		return;
 
-	while (i < content.size() && std::isspace(content.data()[i])) i++;
+	while (i < content.size() && utils::ascii_isspace(content.data()[i])) i++;
 
 	if (i == content.size())
 		return;

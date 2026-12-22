@@ -12,10 +12,27 @@ target_compile_definitions(
   PRIVATE
     "HOEDOWN_TEST_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
 )
+
+add_executable(
+  utils
+  ./utils.cpp
+)
+target_include_directories(
+  utils
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+)
+
 enable_testing()
 add_test(
   NAME
     markdown
   COMMAND
     runner
+)
+add_test(
+  NAME
+    utils
+  COMMAND
+    utils
 )

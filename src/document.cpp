@@ -5,7 +5,6 @@
 
 #include <cassert>
 #include <cstring>
-#include <cctype>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -135,7 +134,7 @@ hash_link_ref(const std::uint8_t *link_ref, std::size_t length)
 	unsigned int hash = 0;
 
 	for (i = 0; i < length; ++i)
-		hash = std::tolower(link_ref[i]) + (hash << 6) + (hash << 16) - hash;
+		hash = utils::ascii_tolower(link_ref[i]) + (hash << 6) + (hash << 16) - hash;
 
 	return hash;
 }
@@ -338,7 +337,7 @@ is_mail_autolink(std::uint8_t *data, std::size_t size)
 
 	/* address is assumed to be: [-@._a-zA-Z0-9]+ with exactly one '@' */
 	for (i = 0; i < size; ++i) {
-		if (std::isalnum(data[i]))
+		if (utils::ascii_isalnum(data[i]))
 			continue;
 
 		switch (data[i]) {
@@ -388,14 +387,14 @@ tag_length(std::uint8_t *data, std::size_t size, std::optional<autolink_type> &a
 	/* begins with a '<' optionally followed by '/', followed by letter or number */
         i = (data[1] == '/') ? 2 : 1;
 
-	if (!std::isalnum(data[i]))
+	if (!utils::ascii_isalnum(data[i]))
 		return 0;
 
 	/* scheme test */
 	autolink = std::nullopt;
 
 	/* try to find the beginning of an URI */
-	while (i < size && (std::isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
+	while (i < size && (utils::ascii_isalnum(data[i]) || data[i] == '.' || data[i] == '+' || data[i] == '-'))
 		i++;
 
 	if (i > 1 && data[i] == '@') {
@@ -595,7 +594,7 @@ parse_emph1(buffer *ob, document *doc, std::uint8_t *data, std::size_t size, std
 		if (data[i] == c && !_isspace(data[i - 1])) {
 
 			if (any(doc->ext_flags & extensions::no_intra_emphasis)) {
-				if (i + 1 < size && std::isalnum(data[i + 1]))
+				if (i + 1 < size && utils::ascii_isalnum(data[i + 1]))
 					continue;
 			}
 
@@ -907,7 +906,7 @@ char_entity(buffer *ob, document *doc, std::uint8_t *data, std::size_t /*offset*
 	if (end < size && data[end] == '#')
 		end++;
 
-	while (end < size && std::isalnum(data[end]))
+	while (end < size && utils::ascii_isalnum(data[end]))
 		end++;
 
 	if (end < size && data[end] == ';')
