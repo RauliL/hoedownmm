@@ -1,7 +1,5 @@
 #include <hoedownmm.hpp>
 
-#include "document.hpp"
-
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
@@ -292,7 +290,9 @@ print_help()
     << "render it to standard output, using the Hoedown library. "
     << "Parsing and rendering can be customized through the "
     << "options below. The default is to parse pure markdown and "
-    << "output HTML.\n\n";
+    << "output HTML."
+    << std::endl
+    << std::endl;
 
   // main options
   std::cout << "Main options:" << std::endl;
@@ -329,7 +329,7 @@ print_help()
   );
   print_option('h', "help", "Print this help text.");
   print_option('v', "version", "Print Hoedown version.");
-  std::cout << '\n';
+  std::cout << std::endl;
 
   // extensions
   for (const auto &category : categories_info) {
@@ -352,7 +352,7 @@ print_help()
   }
 
   // html-specific
-  std::cout << "HTML-specific options:\n";
+  std::cout << "HTML-specific options:" << std::endl;
   for (const auto &html_flag : html_flags_info) {
     print_option(
       std::nullopt,
@@ -367,14 +367,18 @@ print_help()
     << "Flags and extensions can be negated by prepending 'no' to "
     << "them, as in '--no-tables', '--no-span' or '--no-escape'. "
     << "Options are processed in order, so in case of contradictory "
-    << "options the last specified stands.\n\n";
+    << "options the last specified stands."
+    << std::endl
+    << std::endl;
 
   std::cout
     << "When FILE is '-', read standard input. If no FILE was given, "
     << "read standard input. Use '--' to signal end of option "
     << "parsing. Exit status is 0 if no errors occurred, 1 with "
     << "option parsing errors, 4 with memory allocation errors or 5 "
-    << "with I/O errors.\n\n";
+    << "with I/O errors."
+    << std::endl
+    << std::endl;
 }
 
 
@@ -637,7 +641,7 @@ main(int argc, char **argv)
   input.reserve(iunit);
 
   if (buffer_putf(input, source)) {
-    std::cerr << "I/O errors found while reading input.\n";
+    std::cerr << "I/O errors found while reading input." << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -654,14 +658,15 @@ main(int argc, char **argv)
   // Perform Markdown rendering
   hoedown::buffer output;
   output.reserve(ounit);
-  hoedown::document doc(
-    std::move(renderer),
-    extension_flags,
-    max_nesting
-  );
 
   auto started = std::chrono::steady_clock::now();
-  doc.render(output, input.data(), input.size());
+  hoedown::render(
+    output,
+    input,
+    extension_flags,
+    std::move(renderer),
+    max_nesting
+  );
   auto elapsed = std::chrono::duration<double>(
     std::chrono::steady_clock::now() - started
   );
@@ -670,7 +675,7 @@ main(int argc, char **argv)
   (void)std::fwrite(output.data(), 1, output.size(), stdout);
 
   if (std::ferror(stdout)) {
-    std::cerr << "I/O errors found while writing output.\n";
+    std::cerr << "I/O errors found while writing output." << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -680,14 +685,14 @@ main(int argc, char **argv)
 
     if (seconds < 1)
       std::cerr << std::format(
-        "Time spent on rendering: {:>7.2f} ms.\n",
+        "Time spent on rendering: {:>7.2f} ms.",
         seconds*1e3
-      );
+      ) << std::endl;
     else
       std::cerr << std::format(
-        "Time spent on rendering: {:>6.3f} s.\n",
+        "Time spent on rendering: {:>6.3f} s.",
         seconds
-      );
+      ) << std::endl;
   }
 
   return EXIT_SUCCESS;
