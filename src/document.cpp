@@ -1,6 +1,7 @@
 #include "autolink.hpp"
 #include "document.hpp"
 #include "buffer.hpp"
+#include "utils.hpp"
 
 #include <cassert>
 #include <cstring>
@@ -8,13 +9,8 @@
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <utility>
-
-#ifndef _MSC_VER
-#include <strings.h>
-#else
-#define strncasecmp	_strnicmp
-#endif
 
 namespace hoedown {
 
@@ -2004,7 +2000,9 @@ htmlblock_is_end(
 	/* note: we're not considering tags like "</tag >" which are still valid */
 	if (i > size ||
 		data[1] != '/' ||
-		strncasecmp((char *)data + 2, tag, tag_len) != 0 ||
+		!utils::ascii_iequal(
+			std::string_view(reinterpret_cast<const char *>(data + 2), tag_len),
+			std::string_view(tag, tag_len)) ||
 		data[tag_len + 2] != '>')
 		return 0;
 

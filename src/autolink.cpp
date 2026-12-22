@@ -1,15 +1,11 @@
 #include "autolink.hpp"
+#include "utils.hpp"
 
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
 #include <cctype>
-
-#ifndef _MSC_VER
-#include <strings.h>
-#else
-#define strncasecmp	_strnicmp
-#endif
+#include <string_view>
 
 namespace hoedown {
 
@@ -27,7 +23,9 @@ autolink_is_safe(const std::uint8_t *data, std::size_t size)
 		std::size_t len = valid_uris_size[i];
 
 		if (size > len &&
-			strncasecmp((char *)data, valid_uris[i], len) == 0 &&
+			utils::ascii_iequal(
+				std::string_view(reinterpret_cast<const char *>(data), len),
+				std::string_view(valid_uris[i], len)) &&
 			std::isalnum(data[len]))
 			return true;
 	}
