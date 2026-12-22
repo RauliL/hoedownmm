@@ -6,7 +6,7 @@ namespace hoedown {
 void
 render(
 	buffer &out,
-	std::string_view source,
+	std::span<const std::uint8_t> source,
 	extensions extensions,
 	std::unique_ptr<renderer> renderer,
 	std::size_t max_nesting
@@ -20,10 +20,27 @@ render(
 		max_nesting
 	);
 
-	doc.render(
+	doc.render(out, source.data(), source.size());
+}
+
+void
+render(
+	buffer &out,
+	std::string_view source,
+	extensions extensions,
+	std::unique_ptr<renderer> renderer,
+	std::size_t max_nesting
+)
+{
+	render(
 		out,
-		reinterpret_cast<const std::uint8_t *>(source.data()),
-		source.size()
+		std::span<const std::uint8_t>(
+			reinterpret_cast<const std::uint8_t *>(source.data()),
+			source.size()
+		),
+		extensions,
+		std::move(renderer),
+		max_nesting
 	);
 }
 
