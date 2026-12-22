@@ -280,9 +280,10 @@ static void
 print_help()
 {
   // usage
+  // path::c_str() is wchar_t* on Windows, which a narrow std::format cannot use.
   std::cout << std::format(
     "Usage: {} [OPTION]... [FILE]",
-    executable.c_str()
+    executable.string()
   ) << std::endl << std::endl;
 
   // description
@@ -620,9 +621,10 @@ main(int argc, char **argv)
   if (filename) {
     if (!file_buffer.open(*filename, std::ios::in)) {
       char message[128];
+      // path::c_str() is wchar_t* on Windows, which a narrow std::format cannot use.
       std::cerr << std::format(
         "Unable to open input file \"{}\": {}",
-        filename->c_str(),
+        filename->string(),
         errno_message(message, sizeof(message))
       ) << std::endl;
       return EXIT_FAILURE;
