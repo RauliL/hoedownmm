@@ -1,48 +1,17 @@
-#include "document.hpp"
 #include <hoedownmm.hpp>
 
-#include "buffer.hpp"
+#include "document.hpp"
 
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <iostream>
+#include <optional>
 
-#define str(x) __str(x)
-#define __str(x) #x
-
-#define count_of(arr) (sizeof(arr)/sizeof(0[arr]))
-
-const char *
-errno_message(char *buffer, std::size_t size)
-{
-#ifdef _MSC_VER
-	if (strerror_s(buffer, size, errno) != 0)
-		return "Unknown error";
-	return buffer;
-#else
-	(void)buffer;
-	(void)size;
-	return std::strerror(errno);
-#endif
-}
-
-std::FILE *
-open_input(const char *filename)
-{
-#ifdef _MSC_VER
-	std::FILE *file = nullptr;
-	if (fopen_s(&file, filename, "r") != 0)
-		return nullptr;
-	return file;
-#else
-	return std::fopen(filename, "r");
-#endif
-}
-
-bool
+static bool
 parseint(const char *string, long *result)
 {
 	char *end;
@@ -51,7 +20,7 @@ parseint(const char *string, long *result)
 	return !(*end || errno);
 }
 
-const char *
+static const char *
 strprefix(const char *str, const char *prefix)
 {
 	while (*prefix) {
@@ -61,15 +30,15 @@ strprefix(const char *str, const char *prefix)
 	return str;
 }
 
-void
-print_option(char short_opt, const char *long_opt, const char *description)
+static void
+print_option(const std::optional<char> &short_opt, const char *long_opt, std::string_view description)
 {
 	if (short_opt)
-		std::printf("  -%c, ", short_opt);
+		std::printf("  -%c, ", *short_opt);
 	else
 		std::printf("      ");
 
-	std::printf("--%-13s  %s\n", long_opt, description);
+	std::printf("--%-13s  %s\n", long_opt, std::string(description).c_str());
 }
 
 void
@@ -149,32 +118,21 @@ enum class renderer_type {
 	html_toc
 };
 
-struct extension_category_info {
-	extensions flags;
-	const char *option_name;
-	const char *label;
-};
-
-struct extension_info {
-	extensions flag;
+template <typename Enum>
+struct info {
+	Enum flag;
 	const char *option_name;
 	const char *description;
 };
 
-struct html_flag_info {
-	html_flags flag;
-	const char *option_name;
-	const char *description;
-};
-
-static struct extension_category_info categories_info[] = {
+static const std::vector<info<extensions>> categories_info = {
 	{block, "block", "Block extensions"},
 	{span, "span", "Span extensions"},
 	{other, "flags", "Other flags"},
 	{negative, "negative", "Negative flags"},
 };
 
-static struct extension_info extensions_info[] = {
+static const std::vector<info<extensions>> extensions_info = {
 	{extensions::tables, "tables", "Parse PHP-Markdown style tables."},
 	{extensions::fenced_code, "fenced-code", "Parse fenced code blocks."},
 	{extensions::footnotes, "footnotes", "Parse footnotes."},
@@ -194,7 +152,7 @@ static struct extension_info extensions_info[] = {
 	{extensions::disable_indented_code, "disable-indented-code", "Don't parse indented code blocks."},
 };
 
-static struct html_flag_info html_flags_info[] = {
+static const std::vector<info<html_flags>> html_flags_info = {
 	{html_flags::skip_html, "skip-html", "Strip all HTML tags."},
 	{html_flags::escape, "escape", "Escape all HTML."},
 	{html_flags::hard_wrap, "hard-wrap", "Render each linebreak as <br>."},
@@ -203,19 +161,16 @@ static struct html_flag_info html_flags_info[] = {
 static const char *category_prefix = "all-";
 static const char *negative_prefix = "no-";
 
-#define DEF_IUNIT 1024
-#define DEF_OUNIT 64
-#define DEF_MAX_NESTING 16
+static constexpr std::size_t DEF_IUNIT = 1024;
+static constexpr std::size_t DEF_OUNIT = 64;
+static constexpr int DEF_MAX_NESTING = 16;
 
 
 /* PRINT HELP */
 
-void
+static void
 print_help(const char *basename)
 {
-	std::size_t i;
-	std::size_t e;
-
 	/* usage */
 	std::printf("Usage: %s [OPTION]... [FILE]\n\n", basename);
 
@@ -225,25 +180,23 @@ print_help(const char *basename)
 
 	/* main options */
 	std::printf("Main options:\n");
-	print_option('n', "max-nesting=N", "Maximum level of block nesting parsed. Default is " str(DEF_MAX_NESTING) ".");
+	print_option('n', "max-nesting=N", std::format("Maximum level of block nesting parsed. Default is {}.", DEF_MAX_NESTING));
 	print_option('t', "toc-level=N", "Maximum level for headers included in the TOC. Zero disables TOC (the default).");
-	print_option(  0, "html", "Render HTML. The default.");
-	print_option(  0, "html-toc", "Render the Table of Contents in HTML.");
+	print_option(std::nullopt, "html", "Render HTML. The default.");
+	print_option(std::nullopt, "html-toc", "Render the Table of Contents in HTML.");
 	print_option('T', "time", "Show time spent in rendering.");
-	print_option('i', "input-unit=N", "Reading block size. Default is " str(DEF_IUNIT) ".");
-	print_option('o', "output-unit=N", "Writing block size. Default is " str(DEF_OUNIT) ".");
+	print_option('i', "input-unit=N", std::format("Reading block size. Default is {}.", DEF_IUNIT));
+	print_option('o', "output-unit=N", std::format("Writing block size. Default is {}.", DEF_OUNIT));
 	print_option('h', "help", "Print this help text.");
 	print_option('v', "version", "Print Hoedown version.");
 	std::printf("\n");
 
 	/* extensions */
-	for (i = 0; i < count_of(categories_info); i++) {
-		struct extension_category_info *category = categories_info+i;
-		std::printf("%s (--%s%s):\n", category->label, category_prefix, category->option_name);
-		for (e = 0; e < count_of(extensions_info); e++) {
-			struct extension_info *extension = extensions_info+e;
-			if (any(extension->flag & category->flags)) {
-				print_option(  0, extension->option_name, extension->description);
+	for (const auto &category : categories_info) {
+		std::printf("%s (--%s%s):\n", category.description, category_prefix, category.option_name);
+		for (const auto &extension : extensions_info) {
+			if (any(extension.flag & category.flag)) {
+				print_option(std::nullopt, extension.option_name, extension.description);
 			}
 		}
 		std::printf("\n");
@@ -251,9 +204,8 @@ print_help(const char *basename)
 
 	/* html-specific */
 	std::printf("HTML-specific options:\n");
-	for (i = 0; i < count_of(html_flags_info); i++) {
-		struct html_flag_info *html_flag = html_flags_info+i;
-		print_option(  0, html_flag->option_name, html_flag->description);
+	for (const auto &html_flag : html_flags_info) {
+		print_option(std::nullopt, html_flag.option_name, html_flag.description);
 	}
 	std::printf("\n");
 
@@ -341,80 +293,76 @@ parse_short_option(char opt, char *next, void *opaque)
 	return 0;
 }
 
-int
+static bool
 parse_category_option(char *opt, struct option_data *data)
 {
-	std::size_t i;
-	const char *name = strprefix(opt, category_prefix);
-	if (!name) return 0;
+	const auto name = strprefix(opt, category_prefix);
 
-	for (i = 0; i < count_of(categories_info); i++) {
-		struct extension_category_info *category = &categories_info[i];
-		if (std::strcmp(name, category->option_name)==0) {
-			data->extension_flags |= category->flags;
-			return 1;
+	if (!name) {
+		return false;
+	}
+
+	for (const auto &category : categories_info) {
+		if (!std::strcmp(name, category.option_name)) {
+			data->extension_flags |= category.flag;
+			return true;
 		}
 	}
 
-	return 0;
+	return false;
 }
 
-int
+static bool
 parse_flag_option(char *opt, struct option_data *data)
 {
-	std::size_t i;
-
-	for (i = 0; i < count_of(extensions_info); i++) {
-		struct extension_info *extension = &extensions_info[i];
-		if (std::strcmp(opt, extension->option_name)==0) {
-			data->extension_flags |= extension->flag;
-			return 1;
+	for (const auto &extension : extensions_info) {
+		if (!std::strcmp(opt, extension.option_name)) {
+			data->extension_flags |= extension.flag;
+			return true;
 		}
 	}
 
-	for (i = 0; i < count_of(html_flags_info); i++) {
-		struct html_flag_info *html_flag = &html_flags_info[i];
-		if (std::strcmp(opt, html_flag->option_name)==0) {
-			data->render_flags |= html_flag->flag;
-			return 1;
+	for (const auto &html_flag : html_flags_info) {
+		if (!std::strcmp(opt, html_flag.option_name)) {
+			data->render_flags |= html_flag.flag;
+			return true;
 		}
 	}
 
-	return 0;
+	return false;
 }
 
-int
+static bool
 parse_negative_option(char *opt, struct option_data *data)
 {
-	std::size_t i;
-	const char *name = strprefix(opt, negative_prefix);
-	if (!name) return 0;
+	const auto name = strprefix(opt, negative_prefix);
 
-	for (i = 0; i < count_of(categories_info); i++) {
-		struct extension_category_info *category = &categories_info[i];
-		if (std::strcmp(name, category->option_name)==0) {
-			data->extension_flags &= ~(category->flags);
-			return 1;
+	if (!name) {
+		return false;
+	}
+
+	for (const auto &category : categories_info) {
+		if (!std::strcmp(name, category.option_name)) {
+			data->extension_flags &= ~(category.flag);
+			return true;
 		}
 	}
 
-	for (i = 0; i < count_of(extensions_info); i++) {
-		struct extension_info *extension = &extensions_info[i];
-		if (std::strcmp(name, extension->option_name)==0) {
-			data->extension_flags &= ~(extension->flag);
-			return 1;
+	for (const auto &extension : extensions_info) {
+		if (!std::strcmp(name, extension.option_name)) {
+			data->extension_flags &= ~(extension.flag);
+			return true;
 		}
 	}
 
-	for (i = 0; i < count_of(html_flags_info); i++) {
-		struct html_flag_info *html_flag = &html_flags_info[i];
-		if (std::strcmp(name, html_flag->option_name)==0) {
-			data->render_flags &= ~(html_flag->flag);
-			return 1;
+	for (const auto &html_flag : html_flags_info) {
+		if (!std::strcmp(name, html_flag.option_name)) {
+			data->render_flags &= ~(html_flag.flag);
+			return true;
 		}
 	}
 
-	return 0;
+	return false;
 }
 
 int
@@ -476,7 +424,7 @@ parse_long_option(char *opt, char *next, void *opaque)
 	return 0;
 }
 
-int
+static int
 parse_argument(int argn, char *arg, bool is_forced, void *opaque)
 {
 	struct option_data *data = static_cast<struct option_data *>(opaque);
@@ -538,10 +486,9 @@ main(int argc, char **argv)
 
 	/* Open input file, if needed */
 	if (data.filename) {
-		file = open_input(data.filename);
+		file = std::fopen(data.filename, "r");
 		if (!file) {
-			char message[128];
-			std::fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, errno_message(message, sizeof message));
+			std::fprintf(stderr, "Unable to open input file \"%s\": %s\n", data.filename, std::strerror(errno));
 			return 5;
 		}
 	}
