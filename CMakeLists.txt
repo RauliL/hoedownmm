@@ -16,11 +16,6 @@ option(
   "Whether the CLI utility should be built or not."
   OFF
 )
-option(
-  HOEDOWNMM_ENABLE_SMARTYPANTS
-  "Whether the smartypants utility should be built or not."
-  OFF
-)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,7 +40,6 @@ add_library(
   ./src/escape.cpp
   ./src/html.cpp
   ./src/html_blocks.cpp
-  ./src/html_smartypants.cpp
   ./src/render.cpp
 )
 target_include_directories(
@@ -73,23 +67,6 @@ if(HOEDOWNMM_ENABLE_CLI)
   )
 endif()
 
-if(HOEDOWNMM_ENABLE_SMARTYPANTS)
-  add_executable(
-    smartypants
-    ./bin/smartypants.cpp
-  )
-  target_include_directories(
-    smartypants
-    PRIVATE
-      ./src
-  )
-  target_link_libraries(
-    smartypants
-    PRIVATE
-      hoedownmm
-  )
-endif()
-
 if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
   install(
     TARGETS
@@ -112,15 +89,6 @@ if(CMAKE_PROJECT_NAME STREQUAL "hoedownmm")
     install(
       TARGETS
         hoedownmm-cli
-      RUNTIME DESTINATION
-        bin
-    )
-  endif()
-
-  if(HOEDOWNMM_ENABLE_SMARTYPANTS)
-    install(
-      TARGETS
-        smartypants
       RUNTIME DESTINATION
         bin
     )

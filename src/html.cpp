@@ -9,7 +9,6 @@
 
 #include "buffer.hpp"
 #include "escape.hpp"
-#include "html_internal.hpp"
 #include "utils.hpp"
 
 namespace hoedown {
@@ -33,39 +32,6 @@ public:
 	bool link(buffer &out, std::span<const std::uint8_t> content, std::span<const std::uint8_t> url, std::span<const std::uint8_t> title) override;
 	void document_footer(buffer &out) override;
 };
-
-html_tag
-html_is_tag(const std::uint8_t *data, std::size_t size, const char *tagname)
-{
-	std::size_t i;
-	bool closed = false;
-
-	if (size < 3 || data[0] != '<')
-		return html_tag::none;
-
-	i = 1;
-
-	if (data[i] == '/') {
-		closed = true;
-		i++;
-	}
-
-	for (; i < size; ++i, ++tagname) {
-		if (*tagname == 0)
-			break;
-
-		if (data[i] != *tagname)
-			return html_tag::none;
-	}
-
-	if (i == size)
-		return html_tag::none;
-
-	if (utils::ascii_isspace(data[i]) || data[i] == '>')
-		return closed ? html_tag::close : html_tag::open;
-
-	return html_tag::none;
-}
 
 /********************
  * GENERIC RENDERER *

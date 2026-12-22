@@ -27,17 +27,16 @@ jobs:
           cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release
           -DHOEDOWNMM_ENABLE_CLI=ON
-          -DHOEDOWNMM_ENABLE_SMARTYPANTS=ON
 
       - name: Build
         if: runner.os != 'Windows'
         run: cmake --build build --config Release
 
       # The test runner uses POSIX process APIs, so the Windows build covers
-      # the library and both command-line tools.
+      # the library and the command-line tool.
       - name: Build library and command-line tools
         if: runner.os == 'Windows'
-        run: cmake --build build --config Release --target hoedownmm hoedownmm-cli smartypants
+        run: cmake --build build --config Release --target hoedownmm hoedownmm-cli
 
       - name: Install HTML Tidy
         if: runner.os == 'Linux'

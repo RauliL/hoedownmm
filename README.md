@@ -25,8 +25,8 @@ is C++, in namespace `hoedown`, and the public header is `include/hoedownmm.hpp`
 
 * **Custom renderers.** Rendering is a virtual `hoedown::renderer`. Override
   the nodes you want to emit, and report the constructs you implement from
-  `enabled()`. `html_renderer` writes HTML, `make_toc_renderer` writes a table
-  of contents, and `html_smartypants` applies SmartyPants to an HTML snippet.
+  `enabled()`. `html_renderer` writes HTML, and `make_toc_renderer` writes a
+  table of contents.
 
 * **Nesting limit.** The parser stops at a caller-chosen block nesting depth,
   which keeps deeply nested input from growing the stack without bound.
@@ -47,8 +47,8 @@ cmake --build build
 ctest --test-dir build
 ```
 
-That builds the static library `hoedownmm`, the `hoedown` and `smartypants`
-tools, and the `runner` test program. `ctest` runs the Markdown suite.
+That builds the static library `hoedownmm`, the `hoedown` tool, and the
+`runner` test program. `ctest` runs the Markdown suite.
 
 ```sh
 cmake --install build
@@ -98,11 +98,9 @@ nothing.
 
 `hoedown` reads Markdown from a file, or from standard input, and writes HTML
 to standard output. `hoedown --help` lists the extension and HTML flags.
-`smartypants` applies SmartyPants to HTML.
 
 ```sh
 ./build/hoedown --tables README.md
-./build/smartypants page.html
 ```
 
 ## Unicode character handling
